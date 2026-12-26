@@ -518,6 +518,7 @@
         <div class="brand-icon">M</div>
         <div>
           <h1>Maduhvi Studio</h1>
+          <small>Design de Sobrancelhas &amp; Brow Lamination</small>
         </div>
       </div>
       <div class="nav-tabs">
@@ -771,6 +772,10 @@
         Digite a senha administrativa para acessar o Painel do Maduhvi Studio.
       </p>
       <div class="form-group">
+        <label for="adminLoginEmail">E-mail</label>
+        <input type="email" id="adminLoginEmail" placeholder="seu@email.com" />
+      </div>
+      <div class="form-group">
         <label for="adminLoginPassword">Senha</label>
         <input type="password" id="adminLoginPassword" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter') submitAdminLogin()" />
       </div>
@@ -786,7 +791,7 @@
         <button class="modal-close" onclick="closeModal('modalAdminSecurity')">&times;</button>
       </div>
       <div class="form-group">
-        <label for="newAdminPass">Nova senha (mínimo 4 caracteres)</label>
+        <label for="newAdminPass">Nova senha (mínimo 6 caracteres)</label>
         <input type="password" id="newAdminPass" placeholder="Digite a nova senha" />
       </div>
       <div class="form-group">
@@ -1002,9 +1007,7 @@
     }
 
     // ==================== DEFAULTS ====================
-    const DEFAULT_ADMIN_PASS = "maduhvi2026";
     const SECRET_ADMIN_PATH = "#gestao-maduhvi";
-    let adminPassword = DEFAULT_ADMIN_PASS;
     let isAdminAuthenticated = false;
 
     const DEFAULT_SERVICES = [
@@ -1109,7 +1112,6 @@
         localStorage.setItem("maduhvi_carousel", JSON.stringify(carouselImages));
         localStorage.setItem("maduhvi_reviews", JSON.stringify(reviews));
         localStorage.setItem("maduhvi_templates", JSON.stringify(whatsappTemplates));
-        localStorage.setItem("maduhvi_admin_pass", adminPassword);
       } catch (e) {}
     }
 
@@ -1121,7 +1123,6 @@
         carouselImages = JSON.parse(localStorage.getItem("maduhvi_carousel")) || [...DEFAULT_CAROUSEL];
         reviews = JSON.parse(localStorage.getItem("maduhvi_reviews")) || [...DEFAULT_REVIEWS];
         whatsappTemplates = JSON.parse(localStorage.getItem("maduhvi_templates")) || { ...DEFAULT_TEMPLATES };
-        adminPassword = localStorage.getItem("maduhvi_admin_pass") || DEFAULT_ADMIN_PASS;
       } catch (e) {
         services = [...DEFAULT_SERVICES];
         appointments = [];
@@ -1129,7 +1130,6 @@
         carouselImages = [...DEFAULT_CAROUSEL];
         reviews = [...DEFAULT_REVIEWS];
         whatsappTemplates = { ...DEFAULT_TEMPLATES };
-        adminPassword = DEFAULT_ADMIN_PASS;
       }
     }
 
@@ -1169,9 +1169,6 @@
           ? settingsMap.reviews : [...DEFAULT_REVIEWS];
         whatsappTemplates = settingsMap.whatsapp_templates
           ? { ...DEFAULT_TEMPLATES, ...settingsMap.whatsapp_templates } : { ...DEFAULT_TEMPLATES };
-        if (settingsMap.admin_password && typeof settingsMap.admin_password === "string") {
-          adminPassword = settingsMap.admin_password;
-        }
 
         saveLocal();
         updateSyncBadge(true);
@@ -1197,7 +1194,11 @@
       if (view === "admin" && !isAdminAuthenticated) {
         document.getElementById("adminLoginPassword").value = "";
         openModal("modalAdminLogin");
-        setTimeout(() => document.getElementById("adminLoginPassword").focus(), 100);
+        setTimeout(() => {
+          const emailEl = document.getElementById("adminLoginEmail");
+          if (emailEl && !emailEl.value) emailEl.focus();
+          else document.getElementById("adminLoginPassword").focus();
+        }, 100);
         return;
       }
 
@@ -1220,22 +1221,27 @@
       }
     };
 
-    window.submitAdminLogin = function () {
-      const typed = document.getElementById("adminLoginPassword").value;
-      if (typed === adminPassword) {
-        isAdminAuthenticated = true;
-        sessionStorage.setItem("maduhvi_admin_auth", "1");
-        closeModal("modalAdminLogin");
-        showToast("Acesso administrativo liberado!");
-        window.switchView("admin");
-      } else {
-        showToast("Senha incorreta. Tente novamente.");
+    window.submitAdminLogin = async function () {
+      if (!sbClient) return showToast("Erro: Supabase não inicializado.");
+      const email = document.getElementById("adminLoginEmail").value.trim();
+      const password = document.getElementById("adminLoginPassword").value;
+      if (!email || !password) return showToast("Preencha e-mail e senha.");
+
+      const { error } = await sbClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        showToast("E-mail ou senha incorretos.");
+        return;
       }
+
+      isAdminAuthenticated = true;
+      closeModal("modalAdminLogin");
+      showToast("Acesso administrativo liberado!");
+      window.switchView("admin");
     };
 
-    window.logoutAdmin = function () {
+    window.logoutAdmin = async function () {
+      if (sbClient) await sbClient.auth.signOut();
       isAdminAuthenticated = false;
-      sessionStorage.removeItem("maduhvi_admin_auth");
       if (window.location.hash === SECRET_ADMIN_PATH) {
         history.replaceState(null, "", window.location.pathname + window.location.search);
       }
@@ -1244,16 +1250,22 @@
     };
 
     window.saveNewAdminPassword = async function () {
+      if (!sbClient) return showToast("Erro: Supabase não inicializado.");
       const p1 = document.getElementById("newAdminPass").value;
       const p2 = document.getElementById("confirmAdminPass").value;
-      if (!p1 || p1.length < 4) return showToast("A senha deve ter pelo menos 4 caracteres.");
+      if (!p1 || p1.length < 6) return showToast("A senha deve ter pelo menos 6 caracteres.");
       if (p1 !== p2) return showToast("As senhas não coincidem.");
-      adminPassword = p1;
-      await sbUpsertSetting("admin_password", adminPassword);
+
+      const { error } = await sbClient.auth.updateUser({ password: p1 });
+      if (error) {
+        showToast("Erro ao atualizar senha: " + error.message);
+        return;
+      }
+
       document.getElementById("newAdminPass").value = "";
       document.getElementById("confirmAdminPass").value = "";
       closeModal("modalAdminSecurity");
-      showToast("Senha do Painel Admin atualizada!");
+      showToast("Senha do Painel Admin atualizada com segurança!");
     };
 
     window.openModal = function (id) {
@@ -2046,8 +2058,13 @@
 
     // ==================== INIT ====================
     (async function init() {
-      if (sessionStorage.getItem("maduhvi_admin_auth") === "1") {
-        isAdminAuthenticated = true;
+      if (sbClient) {
+        try {
+          const { data } = await sbClient.auth.getSession();
+          isAdminAuthenticated = Boolean(data?.session);
+        } catch (e) {
+          isAdminAuthenticated = false;
+        }
       }
       document.getElementById("bookingDate").value = todayISO();
       document.getElementById("blockDate").value = todayISO();
