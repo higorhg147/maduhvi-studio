@@ -1632,7 +1632,7 @@
       saveLocal();
       if (sbClient) {
         try {
-          await sbClient.from("appointments").upsert(newAppt);
+          await sbClient.from("appointments").insert(newAppt);
           updateSyncBadge(true);
         } catch (e) { updateSyncBadge(false); }
       }
