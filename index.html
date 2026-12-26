@@ -468,7 +468,20 @@
     .badge {
       display: inline-block; padding: 3px 8px; border-radius: 999px;
       font-size: 11px; font-weight: 700;
+      white-space: nowrap;
     }
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(84px, 1fr));
+      gap: 6px;
+      min-width: 176px;
+    }
+    .actions-grid .btn {
+      width: 100%;
+      white-space: nowrap;
+      justify-content: center;
+    }
+    .nowrap { white-space: nowrap; }
     .badge-agendado { background: #E3F2FD; color: #1565C0; }
     .badge-concluido { background: var(--success-bg); color: var(--success); }
     .badge-cancelado { background: var(--danger-bg); color: var(--danger); }
@@ -2132,7 +2145,7 @@
               <span class="badge badge-loyalty">Fidelidade ${st.availableStamps}/7 ${st.hasReward ? "(Prêmio!)" : ""}</span>
             </td>
             <td>${a.service_name}</td>
-            <td><strong>${fmtMoney(a.price)}</strong></td>
+            <td class="nowrap"><strong>${fmtMoney(a.price)}</strong></td>
             <td>
               <select onchange="updateApptPayment('${a.id}', this.value)" style="padding:4px 6px;font-size:12px;width:auto;">
                 ${["Pix", "Dinheiro", "Crédito", "Débito", "Grátis"].map(pm => `<option value="${pm}" ${curPm === pm ? "selected" : ""}>${pm}</option>`).join("")}
@@ -2140,7 +2153,7 @@
             </td>
             <td><span class="badge badge-${a.status}">${a.status}</span></td>
             <td>
-              <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <div class="actions-grid">
                 ${a.status === "agendado" ? `<button class="btn btn-success btn-sm" onclick="updateApptStatus('${a.id}', 'concluido')">Concluir</button>` : ""}
                 <button class="btn btn-gold btn-sm" onclick="openAddProductModal('${a.id}')">+ Produto</button>
                 <button class="btn btn-outline btn-sm" onclick="openReschedule('${a.id}')">Remarcar</button>
