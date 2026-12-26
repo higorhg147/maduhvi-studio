@@ -527,6 +527,36 @@
     }
     .checklist-row input { width: auto; }
 
+    /* SOCIAL LINKS */
+    .social-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .social-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--espresso);
+      transition: all 0.2s;
+    }
+    .social-btn:hover {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+      transform: translateY(-1px);
+    }
+    .social-btn.instagram { border-color: #E1306C44; color: #C13584; }
+    .social-btn.facebook { border-color: #1877F244; color: #1877F2; }
+    .social-btn.whatsapp { border-color: #25D36666; color: #128C7E; }
+    .social-btn.threads { border-color: #2A232044; color: #111111; }
+
     /* TOAST */
     .toast {
       position: fixed; bottom: 20px; right: 20px;
@@ -673,6 +703,14 @@
         </div>
         <div id="reviewsList"></div>
       </div>
+
+      <!-- Redes Sociais -->
+      <div class="card hidden" id="clientSocialCard">
+        <div class="card-title">
+          <span>Redes Sociais & Contato</span>
+        </div>
+        <div class="social-grid" id="clientSocialLinks"></div>
+      </div>
     </section>
 
     <!-- ==================== VIEW: ADMIN ==================== -->
@@ -727,6 +765,7 @@
         <button class="btn btn-outline" onclick="openModal('modalCarousel')">Carrossel / Fotos</button>
         <button class="btn btn-outline" onclick="openModal('modalTemplates')">Mensagens WhatsApp</button>
         <button class="btn btn-outline" onclick="openModal('modalReviews')">★ Avaliações</button>
+        <button class="btn btn-outline" onclick="openModal('modalSocial')">Redes Sociais</button>
         <button class="btn btn-primary" onclick="openModal('modalManualAppt')">+ Novo Agendamento</button>
         <button class="btn btn-outline" onclick="openModal('modalAdminSecurity')" style="margin-left:auto;">🔒 Alterar Senha</button>
         <button class="btn btn-danger btn-sm" onclick="logoutAdmin()">Sair</button>
@@ -1005,6 +1044,36 @@
     </div>
   </div>
 
+  <!-- Redes Sociais Admin -->
+  <div class="modal-overlay" id="modalSocial">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong>Redes Sociais</strong>
+        <button class="modal-close" onclick="closeModal('modalSocial')">&times;</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+        Cole o link completo (ex.: https://instagram.com/seuusuario). Os ícones aparecerão na página de agendamento apenas para os campos preenchidos.
+      </p>
+      <div class="form-group">
+        <label for="socInstagram">Instagram</label>
+        <input type="url" id="socInstagram" placeholder="https://instagram.com/maduhvistudio" />
+      </div>
+      <div class="form-group">
+        <label for="socFacebook">Facebook</label>
+        <input type="url" id="socFacebook" placeholder="https://facebook.com/maduhvistudio" />
+      </div>
+      <div class="form-group">
+        <label for="socWhatsapp">WhatsApp (link ou número com DDD)</label>
+        <input type="text" id="socWhatsapp" placeholder="https://wa.me/5511999999999 ou (11) 99999-9999" />
+      </div>
+      <div class="form-group">
+        <label for="socThreads">Threads</label>
+        <input type="url" id="socThreads" placeholder="https://www.threads.net/@maduhvistudio" />
+      </div>
+      <button class="btn btn-gold" onclick="saveSocialLinks()">Salvar Links</button>
+    </div>
+  </div>
+
   <!-- Avaliações Admin -->
   <div class="modal-overlay" id="modalReviews">
     <div class="modal-box">
@@ -1079,6 +1148,7 @@
     let carouselImages = [];
     let reviews = [];
     let whatsappTemplates = { ...DEFAULT_TEMPLATES };
+    let socialLinks = { instagram: "", facebook: "", whatsapp: "", threads: "" };
 
     let selectedServiceIds = []; // MÚLTIPLOS PROCEDIMENTOS
     let selectedTime = null;
@@ -1139,6 +1209,7 @@
         localStorage.setItem("maduhvi_carousel", JSON.stringify(carouselImages));
         localStorage.setItem("maduhvi_reviews", JSON.stringify(reviews));
         localStorage.setItem("maduhvi_templates", JSON.stringify(whatsappTemplates));
+        localStorage.setItem("maduhvi_social", JSON.stringify(socialLinks));
       } catch (e) {}
     }
 
@@ -1150,6 +1221,7 @@
         carouselImages = JSON.parse(localStorage.getItem("maduhvi_carousel")) || [...DEFAULT_CAROUSEL];
         reviews = JSON.parse(localStorage.getItem("maduhvi_reviews")) || [...DEFAULT_REVIEWS];
         whatsappTemplates = JSON.parse(localStorage.getItem("maduhvi_templates")) || { ...DEFAULT_TEMPLATES };
+        socialLinks = JSON.parse(localStorage.getItem("maduhvi_social")) || { instagram: "", facebook: "", whatsapp: "", threads: "" };
       } catch (e) {
         services = [...DEFAULT_SERVICES];
         appointments = [];
@@ -1157,6 +1229,7 @@
         carouselImages = [...DEFAULT_CAROUSEL];
         reviews = [...DEFAULT_REVIEWS];
         whatsappTemplates = { ...DEFAULT_TEMPLATES };
+        socialLinks = { instagram: "", facebook: "", whatsapp: "", threads: "" };
       }
     }
 
@@ -1196,6 +1269,9 @@
           ? settingsMap.reviews : [...DEFAULT_REVIEWS];
         whatsappTemplates = settingsMap.whatsapp_templates
           ? { ...DEFAULT_TEMPLATES, ...settingsMap.whatsapp_templates } : { ...DEFAULT_TEMPLATES };
+        socialLinks = settingsMap.social_links
+          ? { instagram: "", facebook: "", whatsapp: "", threads: "", ...settingsMap.social_links }
+          : { instagram: "", facebook: "", whatsapp: "", threads: "" };
 
         saveLocal();
         updateSyncBadge(true);
@@ -1308,6 +1384,12 @@
       }
       if (id === "modalCarousel") renderAdminCarousel();
       if (id === "modalReviews") renderAdminReviews();
+      if (id === "modalSocial") {
+        document.getElementById("socInstagram").value = socialLinks.instagram || "";
+        document.getElementById("socFacebook").value = socialLinks.facebook || "";
+        document.getElementById("socWhatsapp").value = socialLinks.whatsapp || "";
+        document.getElementById("socThreads").value = socialLinks.threads || "";
+      }
       if (id === "modalManualAppt") {
         document.getElementById("manServicesList").innerHTML = services.map(s => `
           <label class="checklist-row">
@@ -1363,6 +1445,7 @@
       try { renderServices(); } catch (e) {}
       try { renderTimeSlots(); } catch (e) {}
       try { renderReviews(); } catch (e) {}
+      try { renderSocialLinks(); } catch (e) {}
     }
 
     function renderServices() {
@@ -2075,6 +2158,56 @@
       await sbUpsertSetting("reviews", reviews);
       renderAdminReviews();
       renderReviews();
+    };
+
+    // SOCIAL LINKS
+    function normalizeExternalUrl(raw, kind) {
+      const val = String(raw || "").trim();
+      if (!val) return "";
+      if (kind === "whatsapp") {
+        if (/^https?:\/\//i.test(val)) return val;
+        const digits = normalizePhone(val);
+        if (!digits) return "";
+        const full = digits.startsWith("55") && digits.length >= 12 ? digits : "55" + digits;
+        return `https://wa.me/${full}`;
+      }
+      if (/^https?:\/\//i.test(val)) return val;
+      return "https://" + val;
+    }
+
+    function renderSocialLinks() {
+      const card = document.getElementById("clientSocialCard");
+      const wrap = document.getElementById("clientSocialLinks");
+      if (!card || !wrap) return;
+      const items = [
+        { key: "instagram", label: "Instagram", cls: "instagram", url: normalizeExternalUrl(socialLinks.instagram, "instagram") },
+        { key: "facebook", label: "Facebook", cls: "facebook", url: normalizeExternalUrl(socialLinks.facebook, "facebook") },
+        { key: "whatsapp", label: "WhatsApp", cls: "whatsapp", url: normalizeExternalUrl(socialLinks.whatsapp, "whatsapp") },
+        { key: "threads", label: "Threads", cls: "threads", url: normalizeExternalUrl(socialLinks.threads, "threads") }
+      ].filter(i => i.url);
+
+      if (!items.length) {
+        card.classList.add("hidden");
+        wrap.innerHTML = "";
+        return;
+      }
+      card.classList.remove("hidden");
+      wrap.innerHTML = items.map(i =>
+        `<a class="social-btn ${i.cls}" href="${i.url}" target="_blank" rel="noopener noreferrer">${i.label}</a>`
+      ).join("");
+    }
+
+    window.saveSocialLinks = async function () {
+      socialLinks = {
+        instagram: document.getElementById("socInstagram").value.trim(),
+        facebook: document.getElementById("socFacebook").value.trim(),
+        whatsapp: document.getElementById("socWhatsapp").value.trim(),
+        threads: document.getElementById("socThreads").value.trim()
+      };
+      await sbUpsertSetting("social_links", socialLinks);
+      renderSocialLinks();
+      closeModal("modalSocial");
+      showToast("Links das redes sociais salvos!");
     };
 
     function checkSecretAdminRoute() {
