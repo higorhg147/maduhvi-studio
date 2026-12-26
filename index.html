@@ -713,7 +713,7 @@
               <span>Lembretes do WhatsApp</span>
             </div>
             <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:10px;cursor:pointer;">
-              <input type="checkbox" id="showAllTodayReminders" style="width:auto;" onchange="renderReminders()" />
+              <input type="checkbox" id="showAllTodayReminders" checked style="width:auto;" onchange="renderReminders()" />
               Mostrar todos os agendamentos de hoje
             </label>
             <div id="remindersList"></div>
@@ -731,7 +731,13 @@
         <div class="card">
           <div class="card-title">
             <span>Lista de Agendamentos</span>
-            <input type="text" id="adminSearch" placeholder="Buscar cliente ou telefone..." style="max-width:240px;padding:6px 10px;font-size:13px;" oninput="renderAdmin()" />
+            <div class="filter-bar" style="gap:6px;">
+              <input type="date" id="listDateFilter" onchange="renderAppointmentsTable()" style="padding:5px 8px;font-size:12px;" title="Filtrar data específica na lista" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="setListDateFilter('today')">Hoje</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="setListDateFilter('tomorrow')">Amanhã</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="setListDateFilter('all')">Todos</button>
+              <input type="text" id="adminSearch" placeholder="Buscar cliente ou telefone..." style="max-width:210px;padding:6px 10px;font-size:13px;" oninput="renderAppointmentsTable()" />
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -1620,9 +1626,10 @@
       const rev = concluded.reduce((acc, a) => acc + Number(a.price || 0), 0);
       const ticket = concluded.length ? rev / concluded.length : 0;
 
-      const byPay = { Pix: 0, Dinheiro: 0, "Cartão": 0, "Grátis": 0 };
+      const byPay = { Pix: 0, Dinheiro: 0, "Crédito": 0, "Débito": 0, "Grátis": 0 };
       concluded.forEach(a => {
-        const pm = a.payment_method || "Pix";
+        let pm = a.payment_method || "Pix";
+        if (pm === "Cartão") pm = "Crédito"; // compatibilidade com registros antigos
         byPay[pm] = (byPay[pm] || 0) + Number(a.price || 0);
       });
 
@@ -1631,7 +1638,7 @@
       document.getElementById("kpiTotalAppts").textContent = list.length;
       document.getElementById("kpiApptBreakdown").textContent = `${concluded.length} concluídos • ${scheduled.length} agendados • ${canceled.length} cancelados`;
       document.getElementById("kpiCashTotal").textContent = fmtMoney(rev);
-      document.getElementById("kpiCashBreakdown").textContent = `Pix: ${fmtMoney(byPay.Pix)} | Dinheiro: ${fmtMoney(byPay.Dinheiro)} | Cartão: ${fmtMoney(byPay["Cartão"])}`;
+      document.getElementById("kpiCashBreakdown").textContent = `Pix: ${fmtMoney(byPay.Pix)} | Dinheiro: ${fmtMoney(byPay.Dinheiro)} | Créd.: ${fmtMoney(byPay["Crédito"])} | Déb.: ${fmtMoney(byPay["Débito"])}`;
 
       const uniquePhones = [...new Set(appointments.map(a => normalizePhone(a.client_phone)).filter(Boolean))];
       const readyCount = uniquePhones.filter(p => getLoyaltyStats(p).hasReward).length;
@@ -1650,44 +1657,69 @@
         `;
       }).join("");
 
-      // Table
-      const tbody = document.getElementById("adminTableBody");
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">Nenhum agendamento neste período.</td></tr>`;
-      } else {
-        tbody.innerHTML = list.map(a => {
-          const st = getLoyaltyStats(a.client_phone);
-          return `
-            <tr>
-              <td><strong>${fmtDateBR(a.date)}</strong><br/><small>${a.time}</small></td>
-              <td>
-                <strong>${a.client_name}</strong><br/>
-                <small style="color:var(--muted);">${a.client_phone}</small><br/>
-                <span class="badge badge-loyalty">Fidelidade ${st.availableStamps}/7 ${st.hasReward ? "(Prêmio!)" : ""}</span>
-              </td>
-              <td>${a.service_name}</td>
-              <td><strong>${fmtMoney(a.price)}</strong></td>
-              <td>
-                <select onchange="updateApptPayment('${a.id}', this.value)" style="padding:4px 6px;font-size:12px;width:auto;">
-                  ${["Pix", "Dinheiro", "Cartão", "Grátis"].map(pm => `<option value="${pm}" ${a.payment_method === pm ? "selected" : ""}>${pm}</option>`).join("")}
-                </select>
-              </td>
-              <td><span class="badge badge-${a.status}">${a.status}</span></td>
-              <td>
-                <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                  ${a.status === "agendado" ? `<button class="btn btn-success btn-sm" onclick="updateApptStatus('${a.id}', 'concluido')">Concluir</button>` : ""}
-                  <button class="btn btn-outline btn-sm" onclick="openReschedule('${a.id}')">Remarcar</button>
-                  ${a.status !== "cancelado" ? `<button class="btn btn-danger btn-sm" onclick="updateApptStatus('${a.id}', 'cancelado')">Cancelar</button>` : ""}
-                  <button class="btn btn-whatsapp btn-sm" onclick="sendWhatsReminder('${a.id}', '1d')">Whats 1d</button>
-                  <button class="btn btn-whatsapp btn-sm" onclick="sendWhatsReminder('${a.id}', '1h')">Whats 1h</button>
-                </div>
-              </td>
-            </tr>
-          `;
-        }).join("");
-      }
+      renderAppointmentsTable();
       renderReminders();
     }
+
+    window.setListDateFilter = function (mode) {
+      const inp = document.getElementById("listDateFilter");
+      if (!inp) return;
+      if (mode === "today") inp.value = todayISO();
+      else if (mode === "tomorrow") inp.value = addDaysISO(todayISO(), 1);
+      else inp.value = "";
+      renderAppointmentsTable();
+    };
+
+    window.renderAppointmentsTable = function () {
+      const dFilter = document.getElementById("listDateFilter")?.value || "";
+      const q = (document.getElementById("adminSearch")?.value || "").toLowerCase();
+      const list = appointments.filter(a => {
+        if (dFilter && a.date !== dFilter) return false;
+        if (q && !(a.client_name.toLowerCase().includes(q) || a.client_phone.includes(q) || a.service_name.toLowerCase().includes(q))) return false;
+        return true;
+      }).sort((a, b) => {
+        if (a.date !== b.date) return b.date.localeCompare(a.date);
+        return a.time.localeCompare(b.time);
+      });
+
+      const tbody = document.getElementById("adminTableBody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">Nenhum agendamento encontrado para este filtro.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(a => {
+        const st = getLoyaltyStats(a.client_phone);
+        const curPm = a.payment_method === "Cartão" ? "Crédito" : (a.payment_method || "Pix");
+        return `
+          <tr>
+            <td><strong>${fmtDateBR(a.date)}</strong><br/><small>${a.time}</small></td>
+            <td>
+              <strong>${a.client_name}</strong><br/>
+              <small style="color:var(--muted);">${a.client_phone}</small><br/>
+              <span class="badge badge-loyalty">Fidelidade ${st.availableStamps}/7 ${st.hasReward ? "(Prêmio!)" : ""}</span>
+            </td>
+            <td>${a.service_name}</td>
+            <td><strong>${fmtMoney(a.price)}</strong></td>
+            <td>
+              <select onchange="updateApptPayment('${a.id}', this.value)" style="padding:4px 6px;font-size:12px;width:auto;">
+                ${["Pix", "Dinheiro", "Crédito", "Débito", "Grátis"].map(pm => `<option value="${pm}" ${curPm === pm ? "selected" : ""}>${pm}</option>`).join("")}
+              </select>
+            </td>
+            <td><span class="badge badge-${a.status}">${a.status}</span></td>
+            <td>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                ${a.status === "agendado" ? `<button class="btn btn-success btn-sm" onclick="updateApptStatus('${a.id}', 'concluido')">Concluir</button>` : ""}
+                <button class="btn btn-outline btn-sm" onclick="openReschedule('${a.id}')">Remarcar</button>
+                ${a.status !== "cancelado" ? `<button class="btn btn-danger btn-sm" onclick="updateApptStatus('${a.id}', 'cancelado')">Cancelar</button>` : ""}
+                <button class="btn btn-whatsapp btn-sm" onclick="sendWhatsReminder('${a.id}', '1d')">Whats 1d</button>
+                <button class="btn btn-whatsapp btn-sm" onclick="sendWhatsReminder('${a.id}', '1h')">Whats 1h</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    };
 
     async function persistAppointment(appt) {
       saveLocal();
@@ -2020,6 +2052,8 @@
       }
       document.getElementById("bookingDate").value = todayISO();
       document.getElementById("blockDate").value = todayISO();
+      const ldf = document.getElementById("listDateFilter");
+      if (ldf) ldf.value = todayISO();
       setQuickRange("month");
       await loadFromSupabase();
       renderClient();
