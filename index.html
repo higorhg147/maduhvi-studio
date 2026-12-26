@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maduhvi Studio — Agendamento & Painel</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --surface: #FFFFFF;
+      --espresso: #2A2320;
+      --espresso-light: #3E312A;
+      --gold: #C5A059;
+      --gold-dark: #A6823D;
+      --gold-soft: #F5EFE2;
+      --text: #2A2320;
+      --muted: #756862;
+      --border: #E8DFD3;
+      --success: #2E7D32;
+      --success-bg: #E8F5E9;
+      --danger: #C62828;
+      --danger-bg: #FFEBEE;
+      --warning: #B26A00;
+      --warning-bg: #FFF8E1;
+      --whatsapp: #25D366;
+      --whatsapp-dark: #1DA851;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 2px 8px rgba(42, 35, 32, 0.06);
+      --shadow-md: 0 6px 20px rgba(42, 35, 32, 0.10);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .hidden { display: none !important; }
+
+    /* HEADER */
+    .app-header {
+      background: var(--espresso);
+      color: #FFFFFF;
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-md);
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: var(--espresso); font-size: 18px;
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand small { display: block; font-size: 11px; color: #E2C498; }
+
+    .nav-tabs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #FFFFFF;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.16); }
+    .nav-btn.active {
+      background: var(--gold);
+      color: var(--espresso);
+      border-color: var(--gold);
+    }
+
+    .sync-badge {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      color: #E2E8F0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sync-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #9E9E9E;
+    }
+    .sync-dot.online { background: #4ADE80; }
+    .sync-dot.offline { background: #FBBF24; }
+
+    /* CONTAINER */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+
+    /* CARDS */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* CAROUSEL */
+    .carousel-wrapper {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: var(--espresso);
+      height: 240px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-md);
+    }
+    .carousel-slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .carousel-slide.active { opacity: 1; z-index: 1; }
+    .carousel-slide img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .carousel-caption {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      padding: 28px 18px 14px;
+      background: linear-gradient(to top, rgba(42,35,32,0.85), transparent);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .carousel-arrow {
+      position: absolute;
+      top: 50%; transform: translateY(-50%);
+      z-index: 3;
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(42,35,32,0.65);
+      color: #FFFFFF;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .carousel-arrow.prev { left: 12px; }
+    .carousel-arrow.next { right: 12px; }
+    .carousel-dots {
+      position: absolute;
+      bottom: 10px; right: 14px;
+      z-index: 3;
+      display: flex; gap: 6px;
+    }
+    .carousel-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: rgba(255,255,255,0.45);
+      border: none; cursor: pointer;
+    }
+    .carousel-dot.active { background: var(--gold); width: 20px; border-radius: 4px; }
+
+    /* SERVICES GRID */
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .service-item {
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      cursor: pointer;
+      background: #FFFFFF;
+      transition: all 0.2s;
+      text-align: left;
+    }
+    .service-item:hover { border-color: var(--gold); background: var(--gold-soft); }
+    .service-item.selected {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+      box-shadow: 0 0 0 2px rgba(197, 160, 89, 0.25);
+    }
+    .service-name { font-weight: 700; font-size: 15px; color: var(--espresso); }
+    .service-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 8px; font-size: 13px; color: var(--muted);
+    }
+    .service-price { font-weight: 700; color: var(--gold-dark); font-size: 15px; }
+
+    /* FORMS */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-group label {
+      display: block; font-size: 13px; font-weight: 600;
+      margin-bottom: 6px; color: var(--espresso);
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: inherit;
+      background: #FFFFFF;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(197,160,89,0.18);
+    }
+
+    /* SLOTS */
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .slot-btn {
+      padding: 10px 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .slot-btn:hover:not(:disabled) { border-color: var(--gold); background: var(--gold-soft); }
+    .slot-btn.selected { background: var(--espresso); color: #FFFFFF; border-color: var(--espresso); }
+    .slot-btn:disabled {
+      background: #F1ECE6; color: #AEA39B; cursor: not-allowed; text-decoration: line-through;
+    }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--espresso); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--espresso-light); }
+    .btn-gold { background: var(--gold); color: var(--espresso); }
+    .btn-gold:hover { background: var(--gold-dark); color: #FFFFFF; }
+    .btn-outline { background: #FFFFFF; border-color: var(--border); color: var(--espresso); }
+    .btn-outline:hover { border-color: var(--gold); background: var(--gold-soft); }
+    .btn-success { background: var(--success); color: #FFFFFF; }
+    .btn-danger { background: var(--danger); color: #FFFFFF; }
+    .btn-whatsapp { background: var(--whatsapp); color: #FFFFFF; }
+    .btn-whatsapp:hover { background: var(--whatsapp-dark); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    /* LOYALTY CARD */
+    .loyalty-card {
+      background: linear-gradient(135deg, #2A2320 0%, #3E312A 100%);
+      color: #FFFFFF;
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-top: 12px;
+      border: 1px solid rgba(226, 196, 152, 0.35);
+    }
+    .loyalty-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .loyalty-title { font-size: 14px; font-weight: 700; color: #E8CDA4; }
+    .stamps-row {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      gap: 6px; margin: 10px 0;
+    }
+    .stamp-circle {
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(232, 205, 164, 0.45);
+      background: rgba(255,255,255,0.06);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.5);
+    }
+    .stamp-circle.filled {
+      background: linear-gradient(135deg, #D4AF7A 0%, #B8915E 100%);
+      border: 1.5px solid #F3DFBD;
+      color: #1E1B18;
+    }
+    .loyalty-banner {
+      margin-top: 10px;
+      background: rgba(212,175,122,0.22);
+      border: 1px solid #E8CDA4;
+      color: #FBEBD0;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px; font-weight: 700; text-align: center;
+    }
+
+    /* ADMIN TOOLBAR & KPI */
+    .filter-bar {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .filter-bar input[type="date"] { width: auto; padding: 7px 10px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 24px; font-weight: 800; color: var(--espresso); margin: 4px 0; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    .admin-actions {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px;
+    }
+
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .admin-layout { grid-template-columns: 1fr; }
+    }
+
+    /* PAYMENT BARS */
+    .bar-row { margin-bottom: 10px; }
+    .bar-label {
+      display: flex; justify-content: space-between;
+      font-size: 12px; font-weight: 600; margin-bottom: 4px;
+    }
+    .bar-track {
+      height: 8px; background: #EFE9E1; border-radius: 999px; overflow: hidden;
+    }
+    .bar-fill { height: 100%; background: var(--gold); border-radius: 999px; }
+
+    /* TABLE */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th { font-size: 12px; color: var(--muted); font-weight: 700; background: #FCF9F5; }
+
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .badge-agendado { background: #E3F2FD; color: #1565C0; }
+    .badge-concluido { background: var(--success-bg); color: var(--success); }
+    .badge-cancelado { background: var(--danger-bg); color: var(--danger); }
+    .badge-loyalty { background: var(--gold-soft); color: var(--gold-dark); border: 1px solid var(--gold); }
+
+    /* REVIEWS */
+    .stars-picker { display: flex; gap: 6px; font-size: 26px; cursor: pointer; user-select: none; }
+    .star { color: #D8CFC4; transition: color 0.15s; }
+    .star.active { color: #E0A800; }
+    .review-item {
+      border-bottom: 1px solid var(--border); padding: 12px 0;
+    }
+    .review-item:last-child { border-bottom: none; }
+
+    /* REMINDERS */
+    .reminder-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      margin-bottom: 8px;
+      background: #FCF9F5;
+    }
+    .reminder-item strong { display: block; font-size: 13px; }
+    .reminder-item small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+
+    /* MODALS */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(42, 35, 32, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      padding: 16px;
+      pointer-events: none;
+    }
+    .modal-overlay.open {
+      display: flex;
+      pointer-events: auto;
+    }
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .modal-close {
+      border: none; background: transparent; font-size: 22px; cursor: pointer; color: var(--muted);
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: var(--espresso); color: #FFFFFF;
+      padding: 12px 18px; border-radius: var(--radius-sm);
+      font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow-md);
+      z-index: 900; display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">M</div>
+        <div>
+          <h1>Maduhvi Studio</h1>
+          <small>Design de Sobrancelhas &amp; Brow Lamination</small>
+        </div>
+      </div>
+      <div class="nav-tabs">
+        <span class="sync-badge" id="syncBadge">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncText">Conectando...</span>
+        </span>
+        <button class="nav-btn active" id="btnViewClient" onclick="window.switchView('client')">Agendamento</button>
+        <button class="nav-btn" id="btnViewAdmin" onclick="window.switchView('admin')">Painel Admin</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== VIEW: CLIENTE ==================== -->
+    <section id="viewClient">
+      <!-- Carrossel -->
+      <div class="carousel-wrapper" id="carouselWrapper" onmouseenter="pauseCarousel()" onmouseleave="startCarousel()">
+        <div id="carouselSlides"></div>
+        <button class="carousel-arrow prev" onclick="moveCarousel(-1)" aria-label="Anterior">&#10094;</button>
+        <button class="carousel-arrow next" onclick="moveCarousel(1)" aria-label="Próximo">&#10095;</button>
+        <div class="carousel-dots" id="carouselDots"></div>
+      </div>
+
+      <!-- Agendamento -->
+      <div class="card">
+        <div class="card-title">
+          <span>1. Escolha o serviço</span>
+        </div>
+        <div class="services-grid" id="clientServicesGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>2. Escolha a data e o horário</span>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="bookingDate">Data do atendimento</label>
+            <input type="date" id="bookingDate" onchange="renderTimeSlots()" />
+          </div>
+          <div class="form-group">
+            <label>Resumo selecionado</label>
+            <div id="bookingSummary" style="padding:10px 12px;border:1px dashed var(--border);border-radius:8px;font-size:13px;color:var(--muted);">
+              Selecione um serviço acima
+            </div>
+          </div>
+        </div>
+        <div id="blockedDayNotice" class="hidden" style="padding:12px;background:var(--danger-bg);color:var(--danger);border-radius:8px;font-size:13px;font-weight:600;margin-top:8px;">
+          Agenda fechada nesta data. Escolha outro dia.
+        </div>
+        <div class="slots-grid" id="timeSlotsGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>3. Seus dados</span>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="clientName">Nome completo</label>
+            <input type="text" id="clientName" placeholder="Ex.: Maria Silva" />
+          </div>
+          <div class="form-group">
+            <label for="clientPhone">WhatsApp (com DDD)</label>
+            <input type="tel" id="clientPhone" placeholder="(11) 99999-9999" oninput="checkClientLoyaltyInline()" />
+          </div>
+        </div>
+        <div id="inlineLoyaltyBox" class="hidden"></div>
+        <div id="redeemCheckboxWrap" class="hidden" style="margin:10px 0;">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--gold-dark);cursor:pointer;">
+            <input type="checkbox" id="useLoyaltyReward" style="width:auto;" />
+            Usar meu Design Personalizado Gratuito neste agendamento (Fidelidade 7/7)
+          </label>
+        </div>
+        <button class="btn btn-gold" style="width:100%;padding:12px;font-size:15px;margin-top:8px;" onclick="confirmBooking()">
+          Confirmar Agendamento
+        </button>
+
+        <div id="bookingReceipt" class="hidden" style="margin-top:16px;padding:16px;background:var(--success-bg);border:1px solid #A5D6A7;border-radius:12px;font-size:14px;"></div>
+      </div>
+
+      <!-- Consultar Cartão Fidelidade -->
+      <div class="card">
+        <div class="card-title">
+          <span>Cartão Fidelidade — 7 serviços = 1 Design Grátis</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="tel" id="loyaltyLookupPhone" placeholder="Digite seu WhatsApp com DDD" style="flex:1;min-width:200px;" />
+          <button class="btn btn-primary" onclick="lookupLoyalty()">Consultar selos</button>
+        </div>
+        <div id="loyaltyLookupResult"></div>
+      </div>
+
+      <!-- Avaliações -->
+      <div class="card">
+        <div class="card-title">
+          <span>Avaliações das Clientes</span>
+          <span id="reviewsAverageBadge" class="badge badge-loyalty">★ 5,0 (0)</span>
+        </div>
+        <div class="form-grid" style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+          <div>
+            <div class="form-group">
+              <label for="reviewName">Seu nome</label>
+              <input type="text" id="reviewName" placeholder="Ex.: Ana Paula" />
+            </div>
+            <div class="form-group">
+              <label>Nota</label>
+              <div class="stars-picker" id="starsPicker">
+                <span class="star active" data-val="1" onclick="setReviewRating(1)">★</span>
+                <span class="star active" data-val="2" onclick="setReviewRating(2)">★</span>
+                <span class="star active" data-val="3" onclick="setReviewRating(3)">★</span>
+                <span class="star active" data-val="4" onclick="setReviewRating(4)">★</span>
+                <span class="star active" data-val="5" onclick="setReviewRating(5)">★</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="form-group">
+              <label for="reviewComment">Seu comentário</label>
+              <textarea id="reviewComment" rows="3" placeholder="Conte como foi sua experiência..."></textarea>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="submitReview()">Enviar Avaliação</button>
+          </div>
+        </div>
+        <div id="reviewsList"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: ADMIN ==================== -->
+    <section id="viewAdmin" class="hidden">
+      <!-- Filtro de Período -->
+      <div class="card">
+        <div class="filter-bar">
+          <strong style="font-size:13px;">Filtrar Período:</strong>
+          <label style="font-size:12px;">De:</label>
+          <input type="date" id="filterStart" onchange="renderAdmin()" />
+          <label style="font-size:12px;">Até:</label>
+          <input type="date" id="filterEnd" onchange="renderAdmin()" />
+          <button class="btn btn-outline btn-sm" onclick="setQuickRange('today')">Hoje</button>
+          <button class="btn btn-outline btn-sm" onclick="setQuickRange('7d')">Últimos 7 dias</button>
+          <button class="btn btn-outline btn-sm" onclick="setQuickRange('month')">Este mês</button>
+          <button class="btn btn-outline btn-sm" onclick="setQuickRange('prevMonth')">Mês passado</button>
+          <button class="btn btn-outline btn-sm" onclick="setQuickRange('all')">Todos</button>
+          <button class="btn btn-outline btn-sm" onclick="setQuickRange('clear')">Limpar</button>
+          <span id="activePeriodLabel" style="margin-left:auto;font-size:12px;color:var(--muted);font-weight:600;"></span>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Faturamento do Período</div>
+          <div class="kpi-value" id="kpiRevenue">R$ 0,00</div>
+          <div class="kpi-sub" id="kpiTicket">Ticket Médio: R$ 0,00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Agendamentos</div>
+          <div class="kpi-value" id="kpiTotalAppts">0</div>
+          <div class="kpi-sub" id="kpiApptBreakdown">0 concluídos • 0 agendados • 0 cancelados</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Checagem de Caixa</div>
+          <div class="kpi-value" id="kpiCashTotal">R$ 0,00</div>
+          <div class="kpi-sub" id="kpiCashBreakdown">Pix: R$ 0 | Dinheiro: R$ 0 | Cartão: R$ 0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Fidelidade Clientes</div>
+          <div class="kpi-value" id="kpiLoyaltyClients">0</div>
+          <div class="kpi-sub" id="kpiLoyaltyReady">0 prêmios disponíveis (7/7)</div>
+        </div>
+      </div>
+
+      <!-- Botões de Gestão -->
+      <div class="admin-actions">
+        <button class="btn btn-gold" onclick="openModal('modalLoyalty')">★ Fidelidade</button>
+        <button class="btn btn-outline" onclick="openModal('modalBlocks')">Bloqueios / Folgas</button>
+        <button class="btn btn-outline" onclick="openModal('modalServices')">Gerenciar Serviços</button>
+        <button class="btn btn-outline" onclick="openModal('modalCarousel')">Carrossel / Fotos</button>
+        <button class="btn btn-outline" onclick="openModal('modalTemplates')">Mensagens WhatsApp</button>
+        <button class="btn btn-outline" onclick="openModal('modalReviews')">★ Avaliações</button>
+        <button class="btn btn-primary" onclick="openModal('modalManualAppt')">+ Novo Agendamento</button>
+      </div>
+
+      <div class="admin-layout">
+        <!-- Coluna Esquerda: Lembretes & Pagamentos -->
+        <div>
+          <div class="card">
+            <div class="card-title" style="font-size:15px;">
+              <span>Lembretes do WhatsApp</span>
+            </div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:10px;cursor:pointer;">
+              <input type="checkbox" id="showAllTodayReminders" style="width:auto;" onchange="renderReminders()" />
+              Mostrar todos os agendamentos de hoje
+            </label>
+            <div id="remindersList"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title" style="font-size:15px;">
+              <span>Formas de Pagamento</span>
+            </div>
+            <div id="paymentBars"></div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Tabela -->
+        <div class="card">
+          <div class="card-title">
+            <span>Lista de Agendamentos</span>
+            <input type="text" id="adminSearch" placeholder="Buscar cliente ou telefone..." style="max-width:240px;padding:6px 10px;font-size:13px;" oninput="renderAdmin()" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data / Hora</th>
+                  <th>Cliente</th>
+                  <th>Serviço</th>
+                  <th>Valor</th>
+                  <th>Pagamento</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="adminTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAIS ==================== -->
+  <!-- Gerenciar Serviços -->
+  <div class="modal-overlay" id="modalServices">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong>Gerenciar Serviços</strong>
+        <button class="modal-close" onclick="closeModal('modalServices')">&times;</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nome do serviço</label>
+          <input type="text" id="newSvcName" placeholder="Ex.: Design com Henna" />
+        </div>
+        <div class="form-group">
+          <label>Preço (R$)</label>
+          <input type="number" id="newSvcPrice" step="0.01" placeholder="60" />
+        </div>
+        <div class="form-group">
+          <label>Duração (min)</label>
+          <input type="number" id="newSvcDuration" value="30" />
+        </div>
+      </div>
+      <button class="btn btn-gold btn-sm" onclick="addService()">Adicionar Serviço</button>
+      <div id="adminServicesList" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- Bloqueios / Folgas -->
+  <div class="modal-overlay" id="modalBlocks">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong>Bloqueios / Folgas</strong>
+        <button class="modal-close" onclick="closeModal('modalBlocks')">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Data</label>
+        <input type="date" id="blockDate" />
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:10px;cursor:pointer;">
+        <input type="checkbox" id="blockFullDay" style="width:auto;" onchange="toggleBlockTimes()" />
+        Bloquear o dia inteiro
+      </label>
+      <div class="form-grid" id="blockTimesWrap">
+        <div class="form-group">
+          <label>Hora início</label>
+          <input type="time" id="blockStart" value="12:00" />
+        </div>
+        <div class="form-group">
+          <label>Hora fim</label>
+          <input type="time" id="blockEnd" value="14:00" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Motivo (opcional)</label>
+        <input type="text" id="blockReason" placeholder="Ex.: Almoço, médico, folga" />
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addBlock()">Salvar Bloqueio</button>
+      <div id="adminBlocksList" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- Remarcar -->
+  <div class="modal-overlay" id="modalReschedule">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong>Remarcar Agendamento</strong>
+        <button class="modal-close" onclick="closeModal('modalReschedule')">&times;</button>
+      </div>
+      <input type="hidden" id="reschedId" />
+      <div class="form-group">
+        <label>Nova data</label>
+        <input type="date" id="reschedDate" />
+      </div>
+      <div class="form-group">
+        <label>Novo horário</label>
+        <select id="reschedTime"></select>
+      </div>
+      <button class="btn btn-gold" onclick="saveReschedule()">Confirmar Remarcação</button>
+    </div>
+  </div>
+
+  <!-- Novo Agendamento Manual -->
+  <div class="modal-overlay" id="modalManualAppt">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong>Novo Agendamento Manual</strong>
+        <button class="modal-close" onclick="closeModal('modalManualAppt')">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Cliente</label>
+        <input type="text" id="manName" placeholder="Nome da cliente" />
+      </div>
+      <div class="form-group">
+        <label>WhatsApp</label>
+        <input type="tel" id="manPhone" placeholder="(11) 99999-9999" />
+      </div>
+      <div class="form-group">
+        <label>Serviço</label>
+        <select id="manService"></select>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Data</label>
+          <input type="date" id="manDate" />
+        </div>
+        <div class="form-group">
+          <label>Horário</label>
+          <select id="manTime"></select>
+        </div>
+      </div>
+      <button class="btn btn-gold" onclick="saveManualAppt()">Salvar Agendamento</button>
+    </div>
+  </div>
+
+  <!-- Fidelidade -->
+  <div class="modal-overlay" id="modalLoyalty">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong>Cartão Fidelidade (7 selos = 1 grátis)</strong>
+        <button class="modal-close" onclick="closeModal('modalLoyalty')">&times;</button>
+      </div>
+      <div class="form-group">
+        <input type="text" id="loyaltySearch" placeholder="Buscar por nome ou telefone..." oninput="renderLoyaltyModal()" />
+      </div>
+      <div id="adminLoyaltyList"></div>
+    </div>
+  </div>
+
+  <!-- Mensagens WhatsApp -->
+  <div class="modal-overlay" id="modalTemplates">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong>Modelos de Mensagem WhatsApp</strong>
+        <button class="modal-close" onclick="closeModal('modalTemplates')">&times;</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+        Variáveis disponíveis: <code>{nome}</code>, <code>{servico}</code>, <code>{data}</code>, <code>{hora}</code>
+      </p>
+      <div class="form-group">
+        <label>Lembrete — 1 dia antes</label>
+        <textarea id="tpl1d" rows="4"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Lembrete — 1 hora antes</label>
+        <textarea id="tpl1h" rows="4"></textarea>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-gold btn-sm" onclick="saveTemplates()">Salvar Modelos</button>
+        <button class="btn btn-outline btn-sm" onclick="resetTemplates()">Restaurar Padrão</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Carrossel / Fotos -->
+  <div class="modal-overlay" id="modalCarousel">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong>Carrossel de Imagens</strong>
+        <button class="modal-close" onclick="closeModal('modalCarousel')">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>URL da imagem (ou envie um arquivo abaixo)</label>
+        <input type="url" id="carouselUrlInput" placeholder="https://..." />
+      </div>
+      <div class="form-group">
+        <label>Ou enviar foto do celular/PC</label>
+        <input type="file" id="carouselFileInput" accept="image/*" />
+      </div>
+      <div class="form-group">
+        <label>Legenda</label>
+        <input type="text" id="carouselCaptionInput" placeholder="Ex.: Brow Lamination natural" />
+      </div>
+      <button class="btn btn-gold btn-sm" onclick="addCarouselItem()">Adicionar ao Carrossel</button>
+      <div id="adminCarouselList" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- Avaliações Admin -->
+  <div class="modal-overlay" id="modalReviews">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong>Moderar Avaliações</strong>
+        <button class="modal-close" onclick="closeModal('modalReviews')">&times;</button>
+      </div>
+      <div id="adminReviewsList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==================== SUPABASE CONFIG ====================
+    const SUPABASE_URL = "https://fhgxnruvoaawkplbadlf.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_o4hB9D4kO-UmBae8Ev5WHQ_v_VoGkpO";
+
+    let sbClient = null;
+    let isOnline = false;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      }
+    } catch (e) {
+      console.warn("Supabase init error:", e);
+    }
+
+    // ==================== DEFAULTS ====================
+    const DEFAULT_SERVICES = [
+      { id: "svc-1", name: "Design Simples", price: 45, duration: 30 },
+      { id: "svc-2", name: "Design com Henna", price: 60, duration: 45 },
+      { id: "svc-3", name: "Brow Lamination", price: 120, duration: 60 },
+      { id: "svc-4", name: "Design + Buço", price: 55, duration: 40 }
+    ];
+
+    const DEFAULT_TEMPLATES = {
+      t1d: "Olá {nome}! Tudo bem? Passando para lembrar que amanhã ({data}) você tem seu atendimento de {servico} no Maduhvi Studio às {hora}. Te esperamos!",
+      t1h: "Oi {nome}! Falta aproximadamente 1 hora para o seu horário de {servico} hoje às {hora} no Maduhvi Studio. Qualquer imprevisto, nos avise por aqui!"
+    };
+
+    const makeSvgBanner = (title, subtitle, bg1, bg2) =>
+      "data:image/svg+xml;utf8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400">
+          <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+          <rect width="1200" height="400" fill="url(#g)"/>
+          <circle cx="1050" cy="80" r="180" fill="rgba(197,160,89,0.12)"/>
+          <circle cx="150" cy="340" r="140" fill="rgba(197,160,89,0.08)"/>
+          <text x="60" y="185" fill="#E8CDA4" font-family="Georgia, serif" font-size="46" font-weight="bold">${title}</text>
+          <text x="60" y="238" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="22" opacity="0.9">${subtitle}</text>
+        </svg>`
+      );
+
+    const DEFAULT_CAROUSEL = [
+      { id: "img-1", url: makeSvgBanner("Maduhvi Studio", "Realce sua beleza natural com design personalizado", "#2A2320", "#4A3A31"), caption: "Design de Sobrancelhas Personalizado" },
+      { id: "img-2", url: makeSvgBanner("Brow Lamination", "Alinhamento, volume e naturalidade em um só procedimento", "#3B2F28", "#6B5238"), caption: "Técnica Brow Lamination" },
+      { id: "img-3", url: makeSvgBanner("Cartão Fidelidade", "Complete 7 atendimentos e ganhe 1 Design Personalizado Grátis", "#1F1A17", "#3E312A"), caption: "Programa Fidelidade Maduhvi" }
+    ];
+
+    const DEFAULT_REVIEWS = [
+      { id: "rev-1", name: "Camila Ferreira", rating: 5, comment: "Atendimento impecável, super pontual e o design ficou natural do jeito que eu queria!", date: "2026-12-20" },
+      { id: "rev-2", name: "Patrícia Lima", rating: 5, comment: "Fiz Brow Lamination e amei o resultado. Ambiente super aconchegante!", date: "2026-12-22" }
+    ];
+
+    // ==================== STATE ====================
+    let services = [];
+    let appointments = [];
+    let blocks = [];
+    let carouselImages = [];
+    let reviews = [];
+    let whatsappTemplates = { ...DEFAULT_TEMPLATES };
+
+    let selectedServiceId = null;
+    let selectedTime = null;
+    let currentSlide = 0;
+    let carouselTimer = null;
+    let reviewRating = 5;
+
+    // ==================== UTILS ====================
+    const TIME_SLOTS = [];
+    for (let h = 9; h <= 19; h++) {
+      TIME_SLOTS.push(`${String(h).padStart(2, "0")}:00`);
+      if (h < 19) TIME_SLOTS.push(`${String(h).padStart(2, "0")}:30`);
+    }
+
+    const fmtMoney = (v) => "R$ " + Number(v || 0).toFixed(2).replace(".", ",");
+    const normalizePhone = (p) => String(p || "").replace(/\D/g, "");
+    const todayISO = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+    const addDaysISO = (baseISO, days) => {
+      const [y, m, d] = baseISO.split("-").map(Number);
+      const dt = new Date(y, m - 1, d + days);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    };
+    const fmtDateBR = (iso) => {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    };
+    const uid = (prefix) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 3000);
+    }
+
+    function updateSyncBadge(online) {
+      isOnline = online;
+      const dot = document.getElementById("syncDot");
+      const txt = document.getElementById("syncText");
+      if (online) {
+        dot.className = "sync-dot online";
+        txt.textContent = "Online • Supabase";
+      } else {
+        dot.className = "sync-dot offline";
+        txt.textContent = "Offline • Local";
+      }
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem("maduhvi_services", JSON.stringify(services));
+        localStorage.setItem("maduhvi_appointments", JSON.stringify(appointments));
+        localStorage.setItem("maduhvi_blocks", JSON.stringify(blocks));
+        localStorage.setItem("maduhvi_carousel", JSON.stringify(carouselImages));
+        localStorage.setItem("maduhvi_reviews", JSON.stringify(reviews));
+        localStorage.setItem("maduhvi_templates", JSON.stringify(whatsappTemplates));
+      } catch (e) {}
+    }
+
+    function loadLocal() {
+      try {
+        services = JSON.parse(localStorage.getItem("maduhvi_services")) || [...DEFAULT_SERVICES];
+        appointments = JSON.parse(localStorage.getItem("maduhvi_appointments")) || [];
+        blocks = JSON.parse(localStorage.getItem("maduhvi_blocks")) || [];
+        carouselImages = JSON.parse(localStorage.getItem("maduhvi_carousel")) || [...DEFAULT_CAROUSEL];
+        reviews = JSON.parse(localStorage.getItem("maduhvi_reviews")) || [...DEFAULT_REVIEWS];
+        whatsappTemplates = JSON.parse(localStorage.getItem("maduhvi_templates")) || { ...DEFAULT_TEMPLATES };
+      } catch (e) {
+        services = [...DEFAULT_SERVICES];
+        appointments = [];
+        blocks = [];
+        carouselImages = [...DEFAULT_CAROUSEL];
+        reviews = [...DEFAULT_REVIEWS];
+        whatsappTemplates = { ...DEFAULT_TEMPLATES };
+      }
+    }
+
+    // ==================== SUPABASE SYNC ====================
+    async function loadFromSupabase() {
+      if (!sbClient) {
+        loadLocal();
+        updateSyncBadge(false);
+        return;
+      }
+      try {
+        const [sRes, aRes, bRes, setRes] = await Promise.all([
+          sbClient.from("services").select("*"),
+          sbClient.from("appointments").select("*").order("date", { ascending: false }),
+          sbClient.from("blocks").select("*"),
+          sbClient.from("settings").select("*")
+        ]);
+
+        if (sRes.error) throw sRes.error;
+
+        if (sRes.data && sRes.data.length > 0) {
+          services = sRes.data;
+        } else {
+          services = [...DEFAULT_SERVICES];
+          await sbClient.from("services").upsert(services);
+        }
+
+        appointments = aRes.data || [];
+        blocks = bRes.data || [];
+
+        const settingsMap = {};
+        (setRes.data || []).forEach((row) => { settingsMap[row.key] = row.value; });
+
+        carouselImages = Array.isArray(settingsMap.carousel_images) && settingsMap.carousel_images.length > 0
+          ? settingsMap.carousel_images : [...DEFAULT_CAROUSEL];
+        reviews = Array.isArray(settingsMap.reviews)
+          ? settingsMap.reviews : [...DEFAULT_REVIEWS];
+        whatsappTemplates = settingsMap.whatsapp_templates
+          ? { ...DEFAULT_TEMPLATES, ...settingsMap.whatsapp_templates } : { ...DEFAULT_TEMPLATES };
+
+        saveLocal();
+        updateSyncBadge(true);
+      } catch (err) {
+        console.warn("Falha ao sincronizar com Supabase, usando localStorage:", err);
+        loadLocal();
+        updateSyncBadge(false);
+      }
+    }
+
+    async function sbUpsertSetting(key, value) {
+      saveLocal();
+      if (sbClient) {
+        try {
+          await sbClient.from("settings").upsert({ key, value });
+          updateSyncBadge(true);
+        } catch (e) { updateSyncBadge(false); }
+      }
+    }
+
+    // ==================== NAVIGATION ====================
+    window.switchView = function (view) {
+      const vc = document.getElementById("viewClient");
+      const va = document.getElementById("viewAdmin");
+      const bc = document.getElementById("btnViewClient");
+      const ba = document.getElementById("btnViewAdmin");
+      if (view === "admin") {
+        vc.classList.add("hidden"); vc.style.display = "none";
+        va.classList.remove("hidden"); va.style.display = "block";
+        bc.classList.remove("active"); ba.classList.add("active");
+        renderAdmin();
+      } else {
+        va.classList.add("hidden"); va.style.display = "none";
+        vc.classList.remove("hidden"); vc.style.display = "block";
+        ba.classList.remove("active"); bc.classList.add("active");
+        renderClient();
+      }
+    };
+
+    window.openModal = function (id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add("open");
+      if (id === "modalServices") renderAdminServices();
+      if (id === "modalBlocks") renderAdminBlocks();
+      if (id === "modalLoyalty") renderLoyaltyModal();
+      if (id === "modalTemplates") {
+        document.getElementById("tpl1d").value = whatsappTemplates.t1d || DEFAULT_TEMPLATES.t1d;
+        document.getElementById("tpl1h").value = whatsappTemplates.t1h || DEFAULT_TEMPLATES.t1h;
+      }
+      if (id === "modalCarousel") renderAdminCarousel();
+      if (id === "modalReviews") renderAdminReviews();
+      if (id === "modalManualAppt") {
+        document.getElementById("manService").innerHTML = services.map(s => `<option value="${s.id}">${s.name} (${fmtMoney(s.price)})</option>`).join("");
+        document.getElementById("manDate").value = todayISO();
+        document.getElementById("manTime").innerHTML = TIME_SLOTS.map(t => `<option value="${t}">${t}</option>`).join("");
+      }
+    };
+
+    window.closeModal = function (id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("open");
+    };
+
+    // ==================== CAROUSEL ====================
+    function renderCarousel() {
+      const slidesEl = document.getElementById("carouselSlides");
+      const dotsEl = document.getElementById("carouselDots");
+      if (!carouselImages.length) {
+        slidesEl.innerHTML = "";
+        dotsEl.innerHTML = "";
+        return;
+      }
+      if (currentSlide >= carouselImages.length) currentSlide = 0;
+      slidesEl.innerHTML = carouselImages.map((img, i) => `
+        <div class="carousel-slide ${i === currentSlide ? "active" : ""}">
+          <img src="${img.url}" alt="${img.caption || ""}" />
+          ${img.caption ? `<div class="carousel-caption">${img.caption}</div>` : ""}
+        </div>
+      `).join("");
+      dotsEl.innerHTML = carouselImages.map((_, i) => `
+        <button class="carousel-dot ${i === currentSlide ? "active" : ""}" onclick="goToSlide(${i})"></button>
+      `).join("");
+    }
+    window.moveCarousel = (step) => {
+      if (!carouselImages.length) return;
+      currentSlide = (currentSlide + step + carouselImages.length) % carouselImages.length;
+      renderCarousel();
+    };
+    window.goToSlide = (i) => { currentSlide = i; renderCarousel(); };
+    function startCarousel() {
+      pauseCarousel();
+      carouselTimer = setInterval(() => window.moveCarousel(1), 5000);
+    }
+    function pauseCarousel() { if (carouselTimer) clearInterval(carouselTimer); }
+
+    // ==================== CLIENTE ====================
+    function renderClient() {
+      try { renderCarousel(); } catch (e) {}
+      try { renderServices(); } catch (e) {}
+      try { renderTimeSlots(); } catch (e) {}
+      try { renderReviews(); } catch (e) {}
+    }
+
+    function renderServices() {
+      const grid = document.getElementById("clientServicesGrid");
+      grid.innerHTML = services.map(s => `
+        <div class="service-item ${selectedServiceId === s.id ? "selected" : ""}" onclick="selectService('${s.id}')">
+          <div class="service-name">${s.name}</div>
+          <div class="service-meta">
+            <span>${s.duration} min</span>
+            <span class="service-price">${fmtMoney(s.price)}</span>
+          </div>
+        </div>
+      `).join("");
+      updateBookingSummary();
+    }
+
+    window.selectService = function (id) {
+      selectedServiceId = id;
+      renderServices();
+    };
+
+    function isTimeBlocked(dateISO, timeStr) {
+      const fullBlock = blocks.find(b => b.date === dateISO && b.full_day);
+      if (fullBlock) return true;
+      const partial = blocks.find(b => b.date === dateISO && !b.full_day && timeStr >= b.start_time && timeStr < b.end_time);
+      if (partial) return true;
+      const occupied = appointments.find(a => a.date === dateISO && a.time === timeStr && a.status !== "cancelado");
+      return Boolean(occupied);
+    }
+
+    window.renderTimeSlots = function () {
+      const dateISO = document.getElementById("bookingDate").value;
+      const grid = document.getElementById("timeSlotsGrid");
+      const notice = document.getElementById("blockedDayNotice");
+      if (!dateISO) { grid.innerHTML = ""; return; }
+
+      const fullBlock = blocks.find(b => b.date === dateISO && b.full_day);
+      if (fullBlock) {
+        notice.classList.remove("hidden");
+        notice.textContent = fullBlock.reason ? `Agenda fechada nesta data (${fullBlock.reason}).` : "Agenda fechada nesta data. Escolha outro dia.";
+        grid.innerHTML = "";
+        selectedTime = null;
+        updateBookingSummary();
+        return;
+      }
+      notice.classList.add("hidden");
+
+      grid.innerHTML = TIME_SLOTS.map(t => {
+        const disabled = isTimeBlocked(dateISO, t);
+        return `<button type="button" class="slot-btn ${selectedTime === t && !disabled ? "selected" : ""}" ${disabled ? "disabled" : `onclick="selectTime('${t}')"`}>${t}</button>`;
+      }).join("");
+      updateBookingSummary();
+    };
+
+    window.selectTime = function (t) {
+      selectedTime = t;
+      renderTimeSlots();
+    };
+
+    function updateBookingSummary() {
+      const box = document.getElementById("bookingSummary");
+      const svc = services.find(s => s.id === selectedServiceId);
+      const dt = document.getElementById("bookingDate").value;
+      if (!svc) { box.textContent = "Selecione um serviço acima"; return; }
+      box.innerHTML = `<strong>${svc.name}</strong> • ${fmtMoney(svc.price)} ${dt ? `• ${fmtDateBR(dt)}` : ""} ${selectedTime ? `às <strong>${selectedTime}</strong>` : ""}`;
+    }
+
+    // LOYALTY
+    function getLoyaltyStats(phoneRaw) {
+      const phone = normalizePhone(phoneRaw);
+      if (!phone) return { completed: 0, redeemed: 0, availableStamps: 0, hasReward: false };
+      const clientAppts = appointments.filter(a => normalizePhone(a.client_phone) === phone);
+      const completed = clientAppts.filter(a => a.status === "concluido" && !a.is_loyalty_reward).length;
+      const redeemed = clientAppts.filter(a => a.is_loyalty_reward && a.status !== "cancelado").length;
+      const remaining = completed - redeemed * 7;
+      const hasReward = remaining >= 7;
+      const availableStamps = hasReward ? 7 : Math.max(0, remaining % 7);
+      return { completed, redeemed, remaining, availableStamps, hasReward };
+    }
+
+    function buildLoyaltyHTML(phoneRaw, labelName) {
+      const st = getLoyaltyStats(phoneRaw);
+      const circles = Array.from({ length: 7 }, (_, i) =>
+        `<div class="stamp-circle ${i < st.availableStamps ? "filled" : ""}">${i < st.availableStamps ? "★" : i + 1}</div>`
+      ).join("");
+      return `
+        <div class="loyalty-card">
+          <div class="loyalty-header">
+            <span class="loyalty-title">Cartão Fidelidade ${labelName ? "• " + labelName : ""}</span>
+            <span style="font-size:12px;color:#E8CDA4;font-weight:700;">${st.availableStamps} / 7 selos</span>
+          </div>
+          <div class="stamps-row">${circles}</div>
+          ${st.hasReward
+            ? `<div class="loyalty-banner">Parabéns! Você tem 1 Design Personalizado Gratuito disponível!</div>`
+            : `<div style="font-size:12px;color:rgba(255,255,255,0.8);text-align:center;">Faltam ${7 - st.availableStamps} atendimento(s) concluído(s) para ganhar 1 Design Grátis.</div>`
+          }
+        </div>
+      `;
+    }
+
+    window.checkClientLoyaltyInline = function () {
+      const phone = document.getElementById("clientPhone").value;
+      const box = document.getElementById("inlineLoyaltyBox");
+      const wrap = document.getElementById("redeemCheckboxWrap");
+      if (normalizePhone(phone).length < 10) {
+        box.classList.add("hidden");
+        wrap.classList.add("hidden");
+        return;
+      }
+      const st = getLoyaltyStats(phone);
+      box.innerHTML = buildLoyaltyHTML(phone);
+      box.classList.remove("hidden");
+      if (st.hasReward) wrap.classList.remove("hidden");
+      else {
+        wrap.classList.add("hidden");
+        document.getElementById("useLoyaltyReward").checked = false;
+      }
+    };
+
+    window.lookupLoyalty = function () {
+      const phone = document.getElementById("loyaltyLookupPhone").value;
+      const res = document.getElementById("loyaltyLookupResult");
+      if (normalizePhone(phone).length < 8) {
+        showToast("Digite um telefone válido com DDD.");
+        return;
+      }
+      res.innerHTML = buildLoyaltyHTML(phone);
+    };
+
+    window.confirmBooking = async function () {
+      const svc = services.find(s => s.id === selectedServiceId);
+      const date = document.getElementById("bookingDate").value;
+      const name = document.getElementById("clientName").value.trim();
+      const phone = document.getElementById("clientPhone").value.trim();
+      const useReward = document.getElementById("useLoyaltyReward").checked;
+
+      if (!svc) return showToast("Selecione um serviço.");
+      if (!date || !selectedTime) return showToast("Escolha uma data e horário.");
+      if (!name || normalizePhone(phone).length < 8) return showToast("Preencha nome e WhatsApp válido.");
+      if (isTimeBlocked(date, selectedTime)) return showToast("Esse horário acabou de ser bloqueado. Escolha outro.");
+
+      const newAppt = {
+        id: uid("apt"),
+        service_id: svc.id,
+        service_name: useReward ? `${svc.name} (Fidelidade Grátis)` : svc.name,
+        price: useReward ? 0 : Number(svc.price),
+        date,
+        time: selectedTime,
+        client_name: name,
+        client_phone: phone,
+        status: "agendado",
+        payment_method: useReward ? "Grátis" : "Pix",
+        is_loyalty_reward: useReward,
+        reminded_1d: false,
+        reminded_1h: false
+      };
+
+      appointments.unshift(newAppt);
+      saveLocal();
+      if (sbClient) {
+        try {
+          await sbClient.from("appointments").upsert(newAppt);
+          updateSyncBadge(true);
+        } catch (e) { updateSyncBadge(false); }
+      }
+
+      const st = getLoyaltyStats(phone);
+      const receipt = document.getElementById("bookingReceipt");
+      receipt.innerHTML = `
+        <strong>Agendamento Confirmado!</strong><br/>
+        Cliente: ${name} (${phone})<br/>
+        Serviço: <strong>${newAppt.service_name}</strong> • ${fmtMoney(newAppt.price)}<br/>
+        Data/Hora: <strong>${fmtDateBR(date)} às ${selectedTime}</strong><br/>
+        Fidelidade atual: ${st.availableStamps}/7 selos
+      `;
+      receipt.classList.remove("hidden");
+      selectedTime = null;
+      document.getElementById("useLoyaltyReward").checked = false;
+      renderTimeSlots();
+      showToast("Agendamento salvo com sucesso!");
+    };
+
+    // REVIEWS
+    window.setReviewRating = function (val) {
+      reviewRating = val;
+      document.querySelectorAll("#starsPicker .star").forEach(el => {
+        el.classList.toggle("active", Number(el.dataset.val) <= val);
+      });
+    };
+
+    window.submitReview = async function () {
+      const name = document.getElementById("reviewName").value.trim();
+      const comment = document.getElementById("reviewComment").value.trim();
+      if (!name || !comment) return showToast("Preencha seu nome e comentário.");
+      reviews.unshift({ id: uid("rev"), name, rating: reviewRating, comment, date: todayISO() });
+      await sbUpsertSetting("reviews", reviews);
+      document.getElementById("reviewName").value = "";
+      document.getElementById("reviewComment").value = "";
+      setReviewRating(5);
+      renderReviews();
+      showToast("Obrigado pela sua avaliação!");
+    };
+
+    function renderReviews() {
+      const list = document.getElementById("reviewsList");
+      const badge = document.getElementById("reviewsAverageBadge");
+      const avg = reviews.length ? (reviews.reduce((a, r) => a + Number(r.rating), 0) / reviews.length).toFixed(1).replace(".", ",") : "5,0";
+      badge.textContent = `★ ${avg} (${reviews.length})`;
+      if (!reviews.length) {
+        list.innerHTML = `<p style="font-size:13px;color:var(--muted);">Seja a primeira a avaliar!</p>`;
+        return;
+      }
+      list.innerHTML = reviews.map(r => `
+        <div class="review-item">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>${r.name}</strong>
+            <span style="color:#E0A800;font-size:14px;">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</span>
+          </div>
+          <p style="font-size:13px;color:var(--text);margin-top:4px;">${r.comment}</p>
+          <small style="color:var(--muted);font-size:11px;">${fmtDateBR(r.date)}</small>
+        </div>
+      `).join("");
+    }
+
+    // ==================== ADMIN ====================
+    window.setQuickRange = function (type) {
+      const t = todayISO();
+      const s = document.getElementById("filterStart");
+      const e = document.getElementById("filterEnd");
+      const [y, m] = t.split("-").map(Number);
+
+      if (type === "today") { s.value = t; e.value = t; }
+      else if (type === "7d") { s.value = addDaysISO(t, -6); e.value = t; }
+      else if (type === "month") {
+        s.value = `${y}-${String(m).padStart(2, "0")}-01`;
+        const lastDay = new Date(y, m, 0).getDate();
+        e.value = `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+      } else if (type === "prevMonth") {
+        const pm = m === 1 ? 12 : m - 1;
+        const py = m === 1 ? y - 1 : y;
+        s.value = `${py}-${String(pm).padStart(2, "0")}-01`;
+        const lastDay = new Date(py, pm, 0).getDate();
+        e.value = `${py}-${String(pm).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+      } else { s.value = ""; e.value = ""; }
+      renderAdmin();
+    };
+
+    function getFilteredAppointments() {
+      const s = document.getElementById("filterStart").value;
+      const e = document.getElementById("filterEnd").value;
+      const q = (document.getElementById("adminSearch").value || "").toLowerCase();
+      return appointments.filter(a => {
+        if (s && a.date < s) return false;
+        if (e && a.date > e) return false;
+        if (q && !(a.client_name.toLowerCase().includes(q) || a.client_phone.includes(q) || a.service_name.toLowerCase().includes(q))) return false;
+        return true;
+      }).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+    }
+
+    function renderAdmin() {
+      const s = document.getElementById("filterStart").value;
+      const e = document.getElementById("filterEnd").value;
+      document.getElementById("activePeriodLabel").textContent =
+        s && e ? `Período: ${fmtDateBR(s)} a ${fmtDateBR(e)}` : "Período: Todos os registros";
+
+      const list = getFilteredAppointments();
+      const concluded = list.filter(a => a.status === "concluido");
+      const scheduled = list.filter(a => a.status === "agendado");
+      const canceled = list.filter(a => a.status === "cancelado");
+
+      const rev = concluded.reduce((acc, a) => acc + Number(a.price || 0), 0);
+      const ticket = concluded.length ? rev / concluded.length : 0;
+
+      const byPay = { Pix: 0, Dinheiro: 0, "Cartão": 0, "Grátis": 0 };
+      concluded.forEach(a => {
+        const pm = a.payment_method || "Pix";
+        byPay[pm] = (byPay[pm] || 0) + Number(a.price || 0);
+      });
+
+      document.getElementById("kpiRevenue").textContent = fmtMoney(rev);
+      document.getElementById("kpiTicket").textContent = `Ticket Médio: ${fmtMoney(ticket)}`;
+      document.getElementById("kpiTotalAppts").textContent = list.length;
+      document.getElementById("kpiApptBreakdown").textContent = `${concluded.length} concluídos • ${scheduled.length} agendados • ${canceled.length} cancelados`;
+      document.getElementById("kpiCashTotal").textContent = fmtMoney(rev);
+      document.getElementById("kpiCashBreakdown").textContent = `Pix: ${fmtMoney(byPay.Pix)} | Dinheiro: ${fmtMoney(byPay.Dinheiro)} | Cartão: ${fmtMoney(byPay["Cartão"])}`;
+
+      const uniquePhones = [...new Set(appointments.map(a => normalizePhone(a.client_phone)).filter(Boolean))];
+      const readyCount = uniquePhones.filter(p => getLoyaltyStats(p).hasReward).length;
+      document.getElementById("kpiLoyaltyClients").textContent = uniquePhones.length;
+      document.getElementById("kpiLoyaltyReady").textContent = `${readyCount} prêmio(s) disponível(is) (7/7)`;
+
+      // Payment bars
+      const bars = document.getElementById("paymentBars");
+      bars.innerHTML = Object.entries(byPay).map(([k, val]) => {
+        const pct = rev > 0 ? Math.round((val / rev) * 100) : 0;
+        return `
+          <div class="bar-row">
+            <div class="bar-label"><span>${k}</span><span>${fmtMoney(val)} (${pct}%)</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join("");
+
+      // Table
+      const tbody = document.getElementById("adminTableBody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">Nenhum agendamento neste período.</td></tr>`;
+      } else {
+        tbody.innerHTML = list.map(a => {
+          const st = getLoyaltyStats(a.client_phone);
+          return `
+            <tr>
+              <td><strong>${fmtDateBR(a.date)}</strong><br/><small>${a.time}</small></td>
+              <td>
+                <strong>${a.client_name}</strong><br/>
+                <small style="color:var(--muted);">${a.client_phone}</small><br/>
+                <span class="badge badge-loyalty">Fidelidade ${st.availableStamps}/7 ${st.hasReward ? "(Prêmio!)" : ""}</span>
+              </td>
+              <td>${a.service_name}</td>
+              <td><strong>${fmtMoney(a.price)}</strong></td>
+              <td>
+                <select onchange="updateApptPayment('${a.id}', this.value)" style="padding:4px 6px;font-size:12px;width:auto;">
+                  ${["Pix", "Dinheiro", "Cartão", "Grátis"].map(pm => `<option value="${pm}" ${a.payment_method === pm ? "selected" : ""}>${pm}</option>`).join("")}
+                </select>
+              </td>
+              <td><span class="badge badge-${a.status}">${a.status}</span></td>
+              <td>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                  ${a.status === "agendado" ? `<button class="btn btn-success btn-sm" onclick="updateApptStatus('${a.id}', 'concluido')">Concluir</button>` : ""}
+                  <button class="btn btn-outline btn-sm" onclick="openReschedule('${a.id}')">Remarcar</button>
+                  ${a.status !== "cancelado" ? `<button class="btn btn-danger btn-sm" onclick="updateApptStatus('${a.id}', 'cancelado')">Cancelar</button>` : ""}
+                  <button class="btn btn-whatsapp btn-sm" onclick="sendWhatsReminder('${a.id}', '1d')">Whats 1d</button>
+                  <button class="btn btn-whatsapp btn-sm" onclick="sendWhatsReminder('${a.id}', '1h')">Whats 1h</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+      renderReminders();
+    }
+
+    async function persistAppointment(appt) {
+      saveLocal();
+      if (sbClient) {
+        try {
+          await sbClient.from("appointments").upsert(appt);
+          updateSyncBadge(true);
+        } catch (e) { updateSyncBadge(false); }
+      }
+    }
+
+    window.updateApptStatus = async function (id, status) {
+      const a = appointments.find(x => x.id === id);
+      if (!a) return;
+      a.status = status;
+      await persistAppointment(a);
+      renderAdmin();
+      showToast(`Status atualizado para: ${status}`);
+    };
+
+    window.updateApptPayment = async function (id, pm) {
+      const a = appointments.find(x => x.id === id);
+      if (!a) return;
+      a.payment_method = pm;
+      await persistAppointment(a);
+      renderAdmin();
+    };
+
+    window.openReschedule = function (id) {
+      const a = appointments.find(x => x.id === id);
+      if (!a) return;
+      document.getElementById("reschedId").value = id;
+      document.getElementById("reschedDate").value = a.date;
+      document.getElementById("reschedTime").innerHTML = TIME_SLOTS.map(t => `<option value="${t}" ${t === a.time ? "selected" : ""}>${t}</option>`).join("");
+      openModal("modalReschedule");
+    };
+
+    window.saveReschedule = async function () {
+      const id = document.getElementById("reschedId").value;
+      const a = appointments.find(x => x.id === id);
+      if (!a) return;
+      a.date = document.getElementById("reschedDate").value;
+      a.time = document.getElementById("reschedTime").value;
+      await persistAppointment(a);
+      closeModal("modalReschedule");
+      renderAdmin();
+      showToast("Agendamento remarcado!");
+    };
+
+    window.saveManualAppt = async function () {
+      const name = document.getElementById("manName").value.trim();
+      const phone = document.getElementById("manPhone").value.trim();
+      const svc = services.find(s => s.id === document.getElementById("manService").value);
+      const date = document.getElementById("manDate").value;
+      const time = document.getElementById("manTime").value;
+      if (!name || !svc || !date || !time) return showToast("Preencha todos os campos.");
+      const appt = {
+        id: uid("apt"),
+        service_id: svc.id,
+        service_name: svc.name,
+        price: Number(svc.price),
+        date, time,
+        client_name: name,
+        client_phone: phone || "Não informado",
+        status: "agendado",
+        payment_method: "Pix",
+        is_loyalty_reward: false,
+        reminded_1d: false,
+        reminded_1h: false
+      };
+      appointments.unshift(appt);
+      await persistAppointment(appt);
+      closeModal("modalManualAppt");
+      renderAdmin();
+      showToast("Agendamento manual criado!");
+    };
+
+    // WHATSAPP REMINDERS
+    function formatWhatsMessage(tpl, a) {
+      return tpl
+        .replaceAll("{nome}", a.client_name)
+        .replaceAll("{servico}", a.service_name)
+        .replaceAll("{data}", fmtDateBR(a.date))
+        .replaceAll("{hora}", a.time);
+    }
+
+    window.sendWhatsReminder = async function (id, kind) {
+      const a = appointments.find(x => x.id === id);
+      if (!a) return;
+      const phone = normalizePhone(a.client_phone);
+      const tpl = kind === "1d" ? (whatsappTemplates.t1d || DEFAULT_TEMPLATES.t1d) : (whatsappTemplates.t1h || DEFAULT_TEMPLATES.t1h);
+      const msg = formatWhatsMessage(tpl, a);
+      const url = `https://wa.me/55${phone}?text=${encodeURIComponent(msg)}`;
+      if (kind === "1d") a.reminded_1d = true;
+      else a.reminded_1h = true;
+      await persistAppointment(a);
+      renderAdmin();
+      window.open(url, "_blank");
+    };
+
+    window.renderReminders = function () {
+      const box = document.getElementById("remindersList");
+      const today = todayISO();
+      const tomorrow = addDaysISO(today, 1);
+      const showAllToday = document.getElementById("showAllTodayReminders").checked;
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+
+      const todayAppts = appointments.filter(a => a.status === "agendado" && a.date === today).filter(a => {
+        if (showAllToday) return true;
+        const [h, m] = a.time.split(":").map(Number);
+        const diff = (h * 60 + m) - nowMin;
+        return diff >= 0 && diff <= 120;
+      });
+      const tomorrowAppts = appointments.filter(a => a.status === "agendado" && a.date === tomorrow);
+
+      let html = "";
+      if (todayAppts.length) {
+        html += `<div style="font-size:12px;font-weight:700;color:var(--warning);margin-bottom:6px;">Hoje (próximos horários)</div>`;
+        html += todayAppts.map(a => `
+          <div class="reminder-item">
+            <strong>${a.client_name} • ${a.time}</strong>
+            <small>${a.service_name} ${a.reminded_1h ? "• ✓ 1h enviado" : ""}</small>
+            <button class="btn btn-whatsapp btn-sm" onclick="sendWhatsReminder('${a.id}', '1h')">Enviar 1h antes</button>
+          </div>
+        `).join("");
+      }
+      if (tomorrowAppts.length) {
+        html += `<div style="font-size:12px;font-weight:700;color:var(--espresso);margin:10px 0 6px;">Amanhã (${fmtDateBR(tomorrow)})</div>`;
+        html += tomorrowAppts.map(a => `
+          <div class="reminder-item">
+            <strong>${a.client_name} • ${a.time}</strong>
+            <small>${a.service_name} ${a.reminded_1d ? "• ✓ 1 dia enviado" : ""}</small>
+            <button class="btn btn-whatsapp btn-sm" onclick="sendWhatsReminder('${a.id}', '1d')">Enviar 1 dia antes</button>
+          </div>
+        `).join("");
+      }
+      if (!html) html = `<p style="font-size:12px;color:var(--muted);">Nenhum lembrete pendente para agora.</p>`;
+      box.innerHTML = html;
+    };
+
+    window.saveTemplates = async function () {
+      whatsappTemplates = {
+        t1d: document.getElementById("tpl1d").value.trim() || DEFAULT_TEMPLATES.t1d,
+        t1h: document.getElementById("tpl1h").value.trim() || DEFAULT_TEMPLATES.t1h
+      };
+      await sbUpsertSetting("whatsapp_templates", whatsappTemplates);
+      closeModal("modalTemplates");
+      showToast("Modelos salvos!");
+    };
+    window.resetTemplates = () => {
+      document.getElementById("tpl1d").value = DEFAULT_TEMPLATES.t1d;
+      document.getElementById("tpl1h").value = DEFAULT_TEMPLATES.t1h;
+    };
+
+    // SERVICES MODAL
+    function renderAdminServices() {
+      const box = document.getElementById("adminServicesList");
+      box.innerHTML = services.map(s => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <div><strong>${s.name}</strong> — ${fmtMoney(s.price)} (${s.duration} min)</div>
+          <button class="btn btn-danger btn-sm" onclick="deleteService('${s.id}')">Excluir</button>
+        </div>
+      `).join("");
+    }
+    window.addService = async function () {
+      const name = document.getElementById("newSvcName").value.trim();
+      const price = Number(document.getElementById("newSvcPrice").value);
+      const duration = Number(document.getElementById("newSvcDuration").value) || 30;
+      if (!name || !price) return showToast("Informe nome e preço.");
+      const svc = { id: uid("svc"), name, price, duration };
+      services.push(svc);
+      saveLocal();
+      if (sbClient) try { await sbClient.from("services").upsert(svc); } catch (e) {}
+      document.getElementById("newSvcName").value = "";
+      document.getElementById("newSvcPrice").value = "";
+      renderAdminServices();
+      renderServices();
+      showToast("Serviço adicionado!");
+    };
+    window.deleteService = async function (id) {
+      services = services.filter(s => s.id !== id);
+      saveLocal();
+      if (sbClient) try { await sbClient.from("services").delete().eq("id", id); } catch (e) {}
+      renderAdminServices();
+      renderServices();
+    };
+
+    // BLOCKS MODAL
+    window.toggleBlockTimes = () => {
+      document.getElementById("blockTimesWrap").classList.toggle("hidden", document.getElementById("blockFullDay").checked);
+    };
+    function renderAdminBlocks() {
+      const box = document.getElementById("adminBlocksList");
+      if (!blocks.length) { box.innerHTML = `<p style="font-size:12px;color:var(--muted);">Nenhum bloqueio cadastrado.</p>`; return; }
+      box.innerHTML = blocks.map(b => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <div><strong>${fmtDateBR(b.date)}</strong> — ${b.full_day ? "Dia inteiro" : `${b.start_time} às ${b.end_time}`} ${b.reason ? `(${b.reason})` : ""}</div>
+          <button class="btn btn-danger btn-sm" onclick="deleteBlock('${b.id}')">Remover</button>
+        </div>
+      `).join("");
+    }
+    window.addBlock = async function () {
+      const date = document.getElementById("blockDate").value;
+      const full_day = document.getElementById("blockFullDay").checked;
+      const start_time = document.getElementById("blockStart").value;
+      const end_time = document.getElementById("blockEnd").value;
+      const reason = document.getElementById("blockReason").value.trim();
+      if (!date) return showToast("Selecione a data.");
+      const blk = { id: uid("blk"), date, full_day, start_time: full_day ? null : start_time, end_time: full_day ? null : end_time, reason };
+      blocks.push(blk);
+      saveLocal();
+      if (sbClient) try { await sbClient.from("blocks").upsert(blk); } catch (e) {}
+      renderAdminBlocks();
+      renderTimeSlots();
+      showToast("Bloqueio salvo!");
+    };
+    window.deleteBlock = async function (id) {
+      blocks = blocks.filter(b => b.id !== id);
+      saveLocal();
+      if (sbClient) try { await sbClient.from("blocks").delete().eq("id", id); } catch (e) {}
+      renderAdminBlocks();
+      renderTimeSlots();
+    };
+
+    // LOYALTY MODAL
+    window.renderLoyaltyModal = function () {
+      const q = (document.getElementById("loyaltySearch").value || "").toLowerCase();
+      const map = new Map();
+      appointments.forEach(a => {
+        const p = normalizePhone(a.client_phone);
+        if (!p) return;
+        if (!map.has(p)) map.set(p, { name: a.client_name, phone: a.client_phone });
+      });
+      const items = [...map.values()].filter(c => c.name.toLowerCase().includes(q) || c.phone.includes(q));
+      const box = document.getElementById("adminLoyaltyList");
+      if (!items.length) { box.innerHTML = `<p style="font-size:13px;color:var(--muted);">Nenhum cliente encontrado.</p>`; return; }
+      box.innerHTML = items.map(c => buildLoyaltyHTML(c.phone, `${c.name} (${c.phone})`)).join("");
+    };
+
+    // CAROUSEL MODAL
+    function renderAdminCarousel() {
+      const box = document.getElementById("adminCarouselList");
+      box.innerHTML = carouselImages.map((img, i) => `
+        <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <img src="${img.url}" style="width:72px;height:40px;object-fit:cover;border-radius:6px;" />
+          <div style="flex:1;">${img.caption || "Sem legenda"}</div>
+          <button class="btn btn-danger btn-sm" onclick="deleteCarouselItem(${i})">Excluir</button>
+        </div>
+      `).join("");
+    }
+    window.addCarouselItem = async function () {
+      const urlInput = document.getElementById("carouselUrlInput").value.trim();
+      const fileInput = document.getElementById("carouselFileInput");
+      const caption = document.getElementById("carouselCaptionInput").value.trim();
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          const img = new Image();
+          img.onload = async () => {
+            const canvas = document.createElement("canvas");
+            const maxW = 900;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+            carouselImages.push({ id: uid("img"), url: dataUrl, caption });
+            await sbUpsertSetting("carousel_images", carouselImages);
+            renderAdminCarousel();
+            renderCarousel();
+            fileInput.value = "";
+            document.getElementById("carouselCaptionInput").value = "";
+            showToast("Imagem adicionada!");
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(fileInput.files[0]);
+      } else if (urlInput) {
+        carouselImages.push({ id: uid("img"), url: urlInput, caption });
+        await sbUpsertSetting("carousel_images", carouselImages);
+        renderAdminCarousel();
+        renderCarousel();
+        document.getElementById("carouselUrlInput").value = "";
+        document.getElementById("carouselCaptionInput").value = "";
+        showToast("Imagem adicionada!");
+      } else {
+        showToast("Informe uma URL ou envie uma imagem.");
+      }
+    };
+    window.deleteCarouselItem = async function (idx) {
+      carouselImages.splice(idx, 1);
+      await sbUpsertSetting("carousel_images", carouselImages);
+      renderAdminCarousel();
+      renderCarousel();
+    };
+
+    // REVIEWS ADMIN
+    function renderAdminReviews() {
+      const box = document.getElementById("adminReviewsList");
+      if (!reviews.length) { box.innerHTML = `<p style="font-size:13px;color:var(--muted);">Sem avaliações.</p>`; return; }
+      box.innerHTML = reviews.map(r => `
+        <div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <div><strong>${r.name}</strong> (${r.rating}★): ${r.comment}</div>
+          <button class="btn btn-danger btn-sm" onclick="deleteReview('${r.id}')">Excluir</button>
+        </div>
+      `).join("");
+    }
+    window.deleteReview = async function (id) {
+      reviews = reviews.filter(r => r.id !== id);
+      await sbUpsertSetting("reviews", reviews);
+      renderAdminReviews();
+      renderReviews();
+    };
+
+    // ==================== INIT ====================
+    (async function init() {
+      document.getElementById("bookingDate").value = todayISO();
+      document.getElementById("blockDate").value = todayISO();
+      setQuickRange("month");
+      await loadFromSupabase();
+      renderClient();
+      startCarousel();
+    })();
+  </script>
+</body>
+</html>
