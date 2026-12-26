@@ -194,7 +194,7 @@
     }
     .carousel-dot.active { background: var(--gold); width: 20px; border-radius: 4px; }
 
-    /* SERVICES GRID */
+    /* SERVICES GRID (MULTI-SELECT) */
     .services-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -208,6 +208,8 @@
       background: #FFFFFF;
       transition: all 0.2s;
       text-align: left;
+      position: relative;
+      user-select: none;
     }
     .service-item:hover { border-color: var(--gold); background: var(--gold-soft); }
     .service-item.selected {
@@ -215,7 +217,29 @@
       background: var(--gold-soft);
       box-shadow: 0 0 0 2px rgba(197, 160, 89, 0.25);
     }
-    .service-name { font-weight: 700; font-size: 15px; color: var(--espresso); }
+    .service-check {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #FFFFFF;
+      transition: all 0.15s;
+    }
+    .service-item.selected .service-check {
+      background: var(--gold);
+      border-color: var(--gold-dark);
+      color: var(--espresso);
+    }
+    .service-name { font-weight: 700; font-size: 15px; color: var(--espresso); padding-right: 26px; }
     .service-meta {
       display: flex; justify-content: space-between; align-items: center;
       margin-top: 8px; font-size: 13px; color: var(--muted);
@@ -456,6 +480,25 @@
       border: none; background: transparent; font-size: 22px; cursor: pointer; color: var(--muted);
     }
 
+    /* MANUAL SERVICES CHECKLIST */
+    .checklist-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      max-height: 180px;
+      overflow-y: auto;
+      background: #FCF9F5;
+    }
+    .checklist-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 4px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .checklist-row input { width: auto; }
+
     /* TOAST */
     .toast {
       position: fixed; bottom: 20px; right: 20px;
@@ -484,7 +527,6 @@
           <span id="syncText">Conectando...</span>
         </span>
         <button class="nav-btn active" id="btnViewClient" onclick="window.switchView('client')">Agendamento</button>
-        <button class="nav-btn" id="btnViewAdmin" onclick="window.switchView('admin')">Painel Admin</button>
       </div>
     </div>
   </header>
@@ -503,7 +545,8 @@
       <!-- Agendamento -->
       <div class="card">
         <div class="card-title">
-          <span>1. Escolha o serviço</span>
+          <span>1. Escolha o(s) procedimento(s)</span>
+          <small style="font-size:12px;color:var(--muted);font-weight:500;">Você pode selecionar mais de um</small>
         </div>
         <div class="services-grid" id="clientServicesGrid"></div>
       </div>
@@ -520,7 +563,7 @@
           <div class="form-group">
             <label>Resumo selecionado</label>
             <div id="bookingSummary" style="padding:10px 12px;border:1px dashed var(--border);border-radius:8px;font-size:13px;color:var(--muted);">
-              Selecione um serviço acima
+              Selecione um ou mais procedimentos acima
             </div>
           </div>
         </div>
@@ -547,7 +590,7 @@
         <div id="inlineLoyaltyBox" class="hidden"></div>
         <div id="redeemCheckboxWrap" class="hidden" style="margin:10px 0;">
           <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--gold-dark);cursor:pointer;">
-            <input type="checkbox" id="useLoyaltyReward" style="width:auto;" />
+            <input type="checkbox" id="useLoyaltyReward" style="width:auto;" onchange="updateBookingSummary()" />
             Usar meu Design Personalizado Gratuito neste agendamento (Fidelidade 7/7)
           </label>
         </div>
@@ -658,6 +701,8 @@
         <button class="btn btn-outline" onclick="openModal('modalTemplates')">Mensagens WhatsApp</button>
         <button class="btn btn-outline" onclick="openModal('modalReviews')">★ Avaliações</button>
         <button class="btn btn-primary" onclick="openModal('modalManualAppt')">+ Novo Agendamento</button>
+        <button class="btn btn-outline" onclick="openModal('modalAdminSecurity')" style="margin-left:auto;">🔒 Alterar Senha</button>
+        <button class="btn btn-danger btn-sm" onclick="logoutAdmin()">Sair</button>
       </div>
 
       <div class="admin-layout">
@@ -694,7 +739,7 @@
                 <tr>
                   <th>Data / Hora</th>
                   <th>Cliente</th>
-                  <th>Serviço</th>
+                  <th>Procedimento(s)</th>
                   <th>Valor</th>
                   <th>Pagamento</th>
                   <th>Status</th>
@@ -710,6 +755,43 @@
   </main>
 
   <!-- ==================== MODAIS ==================== -->
+  <!-- Login do Painel Admin -->
+  <div class="modal-overlay" id="modalAdminLogin">
+    <div class="modal-box" style="max-width:380px;">
+      <div class="modal-header">
+        <strong>🔒 Acesso Restrito — Admin</strong>
+        <button class="modal-close" onclick="closeModal('modalAdminLogin')">&times;</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">
+        Digite a senha administrativa para acessar o Painel do Maduhvi Studio.
+      </p>
+      <div class="form-group">
+        <label for="adminLoginPassword">Senha</label>
+        <input type="password" id="adminLoginPassword" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter') submitAdminLogin()" />
+      </div>
+      <button class="btn btn-gold" style="width:100%;" onclick="submitAdminLogin()">Entrar no Painel</button>
+    </div>
+  </div>
+
+  <!-- Alterar Senha Admin -->
+  <div class="modal-overlay" id="modalAdminSecurity">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-header">
+        <strong>🔒 Alterar Senha do Admin</strong>
+        <button class="modal-close" onclick="closeModal('modalAdminSecurity')">&times;</button>
+      </div>
+      <div class="form-group">
+        <label for="newAdminPass">Nova senha (mínimo 4 caracteres)</label>
+        <input type="password" id="newAdminPass" placeholder="Digite a nova senha" />
+      </div>
+      <div class="form-group">
+        <label for="confirmAdminPass">Confirmar nova senha</label>
+        <input type="password" id="confirmAdminPass" placeholder="Repita a nova senha" />
+      </div>
+      <button class="btn btn-gold" style="width:100%;" onclick="saveNewAdminPassword()">Salvar Nova Senha</button>
+    </div>
+  </div>
+
   <!-- Gerenciar Serviços -->
   <div class="modal-overlay" id="modalServices">
     <div class="modal-box">
@@ -790,7 +872,7 @@
     </div>
   </div>
 
-  <!-- Novo Agendamento Manual -->
+  <!-- Novo Agendamento Manual (Multi-select) -->
   <div class="modal-overlay" id="modalManualAppt">
     <div class="modal-box">
       <div class="modal-header">
@@ -806,8 +888,8 @@
         <input type="tel" id="manPhone" placeholder="(11) 99999-9999" />
       </div>
       <div class="form-group">
-        <label>Serviço</label>
-        <select id="manService"></select>
+        <label>Procedimento(s)</label>
+        <div class="checklist-box" id="manServicesList"></div>
       </div>
       <div class="form-grid">
         <div class="form-group">
@@ -915,6 +997,11 @@
     }
 
     // ==================== DEFAULTS ====================
+    const DEFAULT_ADMIN_PASS = "maduhvi2026";
+    const SECRET_ADMIN_PATH = "#gestao-maduhvi";
+    let adminPassword = DEFAULT_ADMIN_PASS;
+    let isAdminAuthenticated = false;
+
     const DEFAULT_SERVICES = [
       { id: "svc-1", name: "Design Simples", price: 45, duration: 30 },
       { id: "svc-2", name: "Design com Henna", price: 60, duration: 45 },
@@ -958,7 +1045,7 @@
     let reviews = [];
     let whatsappTemplates = { ...DEFAULT_TEMPLATES };
 
-    let selectedServiceId = null;
+    let selectedServiceIds = []; // MÚLTIPLOS PROCEDIMENTOS
     let selectedTime = null;
     let currentSlide = 0;
     let carouselTimer = null;
@@ -1017,6 +1104,7 @@
         localStorage.setItem("maduhvi_carousel", JSON.stringify(carouselImages));
         localStorage.setItem("maduhvi_reviews", JSON.stringify(reviews));
         localStorage.setItem("maduhvi_templates", JSON.stringify(whatsappTemplates));
+        localStorage.setItem("maduhvi_admin_pass", adminPassword);
       } catch (e) {}
     }
 
@@ -1028,6 +1116,7 @@
         carouselImages = JSON.parse(localStorage.getItem("maduhvi_carousel")) || [...DEFAULT_CAROUSEL];
         reviews = JSON.parse(localStorage.getItem("maduhvi_reviews")) || [...DEFAULT_REVIEWS];
         whatsappTemplates = JSON.parse(localStorage.getItem("maduhvi_templates")) || { ...DEFAULT_TEMPLATES };
+        adminPassword = localStorage.getItem("maduhvi_admin_pass") || DEFAULT_ADMIN_PASS;
       } catch (e) {
         services = [...DEFAULT_SERVICES];
         appointments = [];
@@ -1035,6 +1124,7 @@
         carouselImages = [...DEFAULT_CAROUSEL];
         reviews = [...DEFAULT_REVIEWS];
         whatsappTemplates = { ...DEFAULT_TEMPLATES };
+        adminPassword = DEFAULT_ADMIN_PASS;
       }
     }
 
@@ -1074,6 +1164,9 @@
           ? settingsMap.reviews : [...DEFAULT_REVIEWS];
         whatsappTemplates = settingsMap.whatsapp_templates
           ? { ...DEFAULT_TEMPLATES, ...settingsMap.whatsapp_templates } : { ...DEFAULT_TEMPLATES };
+        if (settingsMap.admin_password && typeof settingsMap.admin_password === "string") {
+          adminPassword = settingsMap.admin_password;
+        }
 
         saveLocal();
         updateSyncBadge(true);
@@ -1094,8 +1187,15 @@
       }
     }
 
-    // ==================== NAVIGATION ====================
+    // ==================== NAVIGATION & ADMIN AUTH ====================
     window.switchView = function (view) {
+      if (view === "admin" && !isAdminAuthenticated) {
+        document.getElementById("adminLoginPassword").value = "";
+        openModal("modalAdminLogin");
+        setTimeout(() => document.getElementById("adminLoginPassword").focus(), 100);
+        return;
+      }
+
       const vc = document.getElementById("viewClient");
       const va = document.getElementById("viewAdmin");
       const bc = document.getElementById("btnViewClient");
@@ -1103,14 +1203,52 @@
       if (view === "admin") {
         vc.classList.add("hidden"); vc.style.display = "none";
         va.classList.remove("hidden"); va.style.display = "block";
-        bc.classList.remove("active"); ba.classList.add("active");
+        if (bc) bc.classList.remove("active");
+        if (ba) ba.classList.add("active");
         renderAdmin();
       } else {
         va.classList.add("hidden"); va.style.display = "none";
         vc.classList.remove("hidden"); vc.style.display = "block";
-        ba.classList.remove("active"); bc.classList.add("active");
+        if (ba) ba.classList.remove("active");
+        if (bc) bc.classList.add("active");
         renderClient();
       }
+    };
+
+    window.submitAdminLogin = function () {
+      const typed = document.getElementById("adminLoginPassword").value;
+      if (typed === adminPassword) {
+        isAdminAuthenticated = true;
+        sessionStorage.setItem("maduhvi_admin_auth", "1");
+        closeModal("modalAdminLogin");
+        showToast("Acesso administrativo liberado!");
+        window.switchView("admin");
+      } else {
+        showToast("Senha incorreta. Tente novamente.");
+      }
+    };
+
+    window.logoutAdmin = function () {
+      isAdminAuthenticated = false;
+      sessionStorage.removeItem("maduhvi_admin_auth");
+      if (window.location.hash === SECRET_ADMIN_PATH) {
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+      showToast("Você saiu do Painel Admin.");
+      window.switchView("client");
+    };
+
+    window.saveNewAdminPassword = async function () {
+      const p1 = document.getElementById("newAdminPass").value;
+      const p2 = document.getElementById("confirmAdminPass").value;
+      if (!p1 || p1.length < 4) return showToast("A senha deve ter pelo menos 4 caracteres.");
+      if (p1 !== p2) return showToast("As senhas não coincidem.");
+      adminPassword = p1;
+      await sbUpsertSetting("admin_password", adminPassword);
+      document.getElementById("newAdminPass").value = "";
+      document.getElementById("confirmAdminPass").value = "";
+      closeModal("modalAdminSecurity");
+      showToast("Senha do Painel Admin atualizada!");
     };
 
     window.openModal = function (id) {
@@ -1127,7 +1265,12 @@
       if (id === "modalCarousel") renderAdminCarousel();
       if (id === "modalReviews") renderAdminReviews();
       if (id === "modalManualAppt") {
-        document.getElementById("manService").innerHTML = services.map(s => `<option value="${s.id}">${s.name} (${fmtMoney(s.price)})</option>`).join("");
+        document.getElementById("manServicesList").innerHTML = services.map(s => `
+          <label class="checklist-row">
+            <input type="checkbox" class="man-svc-cb" value="${s.id}" />
+            <span><strong>${s.name}</strong> — ${fmtMoney(s.price)} (${s.duration} min)</span>
+          </label>
+        `).join("");
         document.getElementById("manDate").value = todayISO();
         document.getElementById("manTime").innerHTML = TIME_SLOTS.map(t => `<option value="${t}">${t}</option>`).join("");
       }
@@ -1180,22 +1323,34 @@
 
     function renderServices() {
       const grid = document.getElementById("clientServicesGrid");
-      grid.innerHTML = services.map(s => `
-        <div class="service-item ${selectedServiceId === s.id ? "selected" : ""}" onclick="selectService('${s.id}')">
-          <div class="service-name">${s.name}</div>
-          <div class="service-meta">
-            <span>${s.duration} min</span>
-            <span class="service-price">${fmtMoney(s.price)}</span>
+      grid.innerHTML = services.map(s => {
+        const isSel = selectedServiceIds.includes(s.id);
+        return `
+          <div class="service-item ${isSel ? "selected" : ""}" onclick="toggleService('${s.id}')">
+            <span class="service-check">${isSel ? "✓" : ""}</span>
+            <div class="service-name">${s.name}</div>
+            <div class="service-meta">
+              <span>${s.duration} min</span>
+              <span class="service-price">${fmtMoney(s.price)}</span>
+            </div>
           </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
       updateBookingSummary();
     }
 
-    window.selectService = function (id) {
-      selectedServiceId = id;
+    window.toggleService = function (id) {
+      if (selectedServiceIds.includes(id)) {
+        selectedServiceIds = selectedServiceIds.filter(x => x !== id);
+      } else {
+        selectedServiceIds.push(id);
+      }
       renderServices();
     };
+
+    function getSelectedServices() {
+      return services.filter(s => selectedServiceIds.includes(s.id));
+    }
 
     function isTimeBlocked(dateISO, timeStr) {
       const fullBlock = blocks.find(b => b.date === dateISO && b.full_day);
@@ -1235,13 +1390,22 @@
       renderTimeSlots();
     };
 
-    function updateBookingSummary() {
+    window.updateBookingSummary = function () {
       const box = document.getElementById("bookingSummary");
-      const svc = services.find(s => s.id === selectedServiceId);
+      const chosen = getSelectedServices();
       const dt = document.getElementById("bookingDate").value;
-      if (!svc) { box.textContent = "Selecione um serviço acima"; return; }
-      box.innerHTML = `<strong>${svc.name}</strong> • ${fmtMoney(svc.price)} ${dt ? `• ${fmtDateBR(dt)}` : ""} ${selectedTime ? `às <strong>${selectedTime}</strong>` : ""}`;
-    }
+      const useReward = document.getElementById("useLoyaltyReward")?.checked;
+
+      if (!chosen.length) {
+        box.textContent = "Selecione um ou mais procedimentos acima";
+        return;
+      }
+      const names = chosen.map(s => s.name).join(" + ");
+      const totalPrice = useReward ? 0 : chosen.reduce((acc, s) => acc + Number(s.price), 0);
+      const totalDur = chosen.reduce((acc, s) => acc + Number(s.duration || 30), 0);
+
+      box.innerHTML = `<strong>${names}</strong><br/>Total: <strong>${fmtMoney(totalPrice)}</strong> • ~${totalDur} min ${dt ? `• ${fmtDateBR(dt)}` : ""} ${selectedTime ? `às <strong>${selectedTime}</strong>` : ""}`;
+    };
 
     // LOYALTY
     function getLoyaltyStats(phoneRaw) {
@@ -1293,6 +1457,7 @@
         wrap.classList.add("hidden");
         document.getElementById("useLoyaltyReward").checked = false;
       }
+      updateBookingSummary();
     };
 
     window.lookupLoyalty = function () {
@@ -1306,22 +1471,25 @@
     };
 
     window.confirmBooking = async function () {
-      const svc = services.find(s => s.id === selectedServiceId);
+      const chosen = getSelectedServices();
       const date = document.getElementById("bookingDate").value;
       const name = document.getElementById("clientName").value.trim();
       const phone = document.getElementById("clientPhone").value.trim();
       const useReward = document.getElementById("useLoyaltyReward").checked;
 
-      if (!svc) return showToast("Selecione um serviço.");
+      if (!chosen.length) return showToast("Selecione pelo menos um procedimento.");
       if (!date || !selectedTime) return showToast("Escolha uma data e horário.");
       if (!name || normalizePhone(phone).length < 8) return showToast("Preencha nome e WhatsApp válido.");
       if (isTimeBlocked(date, selectedTime)) return showToast("Esse horário acabou de ser bloqueado. Escolha outro.");
 
+      const names = chosen.map(s => s.name).join(" + ");
+      const totalPrice = useReward ? 0 : chosen.reduce((acc, s) => acc + Number(s.price), 0);
+
       const newAppt = {
         id: uid("apt"),
-        service_id: svc.id,
-        service_name: useReward ? `${svc.name} (Fidelidade Grátis)` : svc.name,
-        price: useReward ? 0 : Number(svc.price),
+        service_id: chosen.map(s => s.id).join(","),
+        service_name: useReward ? `${names} (Fidelidade Grátis)` : names,
+        price: totalPrice,
         date,
         time: selectedTime,
         client_name: name,
@@ -1347,13 +1515,16 @@
       receipt.innerHTML = `
         <strong>Agendamento Confirmado!</strong><br/>
         Cliente: ${name} (${phone})<br/>
-        Serviço: <strong>${newAppt.service_name}</strong> • ${fmtMoney(newAppt.price)}<br/>
+        Procedimento(s): <strong>${newAppt.service_name}</strong><br/>
+        Valor Total: <strong>${fmtMoney(newAppt.price)}</strong><br/>
         Data/Hora: <strong>${fmtDateBR(date)} às ${selectedTime}</strong><br/>
         Fidelidade atual: ${st.availableStamps}/7 selos
       `;
       receipt.classList.remove("hidden");
       selectedTime = null;
+      selectedServiceIds = [];
       document.getElementById("useLoyaltyReward").checked = false;
+      renderServices();
       renderTimeSlots();
       showToast("Agendamento salvo com sucesso!");
     };
@@ -1569,15 +1740,17 @@
     window.saveManualAppt = async function () {
       const name = document.getElementById("manName").value.trim();
       const phone = document.getElementById("manPhone").value.trim();
-      const svc = services.find(s => s.id === document.getElementById("manService").value);
+      const checkedIds = [...document.querySelectorAll(".man-svc-cb:checked")].map(el => el.value);
+      const chosen = services.filter(s => checkedIds.includes(s.id));
       const date = document.getElementById("manDate").value;
       const time = document.getElementById("manTime").value;
-      if (!name || !svc || !date || !time) return showToast("Preencha todos os campos.");
+      if (!name || !chosen.length || !date || !time) return showToast("Preencha o nome e selecione ao menos um procedimento.");
+
       const appt = {
         id: uid("apt"),
-        service_id: svc.id,
-        service_name: svc.name,
-        price: Number(svc.price),
+        service_id: chosen.map(s => s.id).join(","),
+        service_name: chosen.map(s => s.name).join(" + "),
+        price: chosen.reduce((acc, s) => acc + Number(s.price), 0),
         date, time,
         client_name: name,
         client_phone: phone || "Não informado",
@@ -1699,6 +1872,7 @@
     };
     window.deleteService = async function (id) {
       services = services.filter(s => s.id !== id);
+      selectedServiceIds = selectedServiceIds.filter(x => x !== id);
       saveLocal();
       if (sbClient) try { await sbClient.from("services").delete().eq("id", id); } catch (e) {}
       renderAdminServices();
@@ -1833,14 +2007,27 @@
       renderReviews();
     };
 
+    function checkSecretAdminRoute() {
+      if (window.location.hash === SECRET_ADMIN_PATH) {
+        window.switchView("admin");
+      }
+    }
+
     // ==================== INIT ====================
     (async function init() {
+      if (sessionStorage.getItem("maduhvi_admin_auth") === "1") {
+        isAdminAuthenticated = true;
+      }
       document.getElementById("bookingDate").value = todayISO();
       document.getElementById("blockDate").value = todayISO();
       setQuickRange("month");
       await loadFromSupabase();
       renderClient();
       startCarousel();
+
+      // Verifica se acessou pela URL secreta
+      checkSecretAdminRoute();
+      window.addEventListener("hashchange", checkSecretAdminRoute);
     })();
   </script>
 </body>
