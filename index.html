@@ -1772,18 +1772,50 @@
         selectedServiceIds.push(id);
       }
       renderServices();
+      renderTimeSlots();
     };
 
     function getSelectedServices() {
       return services.filter(s => selectedServiceIds.includes(s.id));
     }
 
-    function isTimeBlocked(dateISO, timeStr) {
+    function timeToMinutes(timeStr) {
+      if (!timeStr) return 0;
+      const [h, m] = timeStr.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function getAppointmentDuration(appt) {
+      if (appt.duration && Number(appt.duration) > 0) return Number(appt.duration);
+      const ids = String(appt.service_id || "").split(",").map(s => s.trim()).filter(Boolean);
+      const total = ids.reduce((acc, id) => {
+        const svc = services.find(s => s.id === id);
+        return acc + (svc ? Number(svc.duration || 30) : 0);
+      }, 0);
+      return total > 0 ? total : 30;
+    }
+
+    function isTimeBlocked(dateISO, timeStr, reqDuration = 0) {
       const fullBlock = blocks.find(b => b.date === dateISO && b.full_day);
       if (fullBlock) return true;
-      const partial = blocks.find(b => b.date === dateISO && !b.full_day && timeStr >= b.start_time && timeStr < b.end_time);
+
+      const slotStart = timeToMinutes(timeStr);
+      const slotEnd = slotStart + (reqDuration > 0 ? reqDuration : 1);
+
+      const partial = blocks.find(b => {
+        if (b.date !== dateISO || b.full_day) return false;
+        const bStart = timeToMinutes(b.start_time);
+        const bEnd = timeToMinutes(b.end_time);
+        return slotStart < bEnd && slotEnd > bStart;
+      });
       if (partial) return true;
-      const occupied = appointments.find(a => a.date === dateISO && a.time === timeStr && a.status !== "cancelado");
+
+      const occupied = appointments.find(a => {
+        if (a.date !== dateISO || a.status === "cancelado") return false;
+        const aStart = timeToMinutes(a.time);
+        const aEnd = aStart + getAppointmentDuration(a);
+        return slotStart < aEnd && slotEnd > aStart;
+      });
       return Boolean(occupied);
     }
 
@@ -1804,8 +1836,9 @@
       }
       notice.classList.add("hidden");
 
+      const chosenDur = getSelectedServices().reduce((acc, s) => acc + Number(s.duration || 30), 0);
       grid.innerHTML = TIME_SLOTS.map(t => {
-        const disabled = isTimeBlocked(dateISO, t);
+        const disabled = isTimeBlocked(dateISO, t, chosenDur);
         return `<button type="button" class="slot-btn ${selectedTime === t && !disabled ? "selected" : ""}" ${disabled ? "disabled" : `onclick="selectTime('${t}')"`}>${t}</button>`;
       }).join("");
       updateBookingSummary();
@@ -1910,7 +1943,8 @@
       if (!chosen.length) return showToast("Selecione pelo menos um procedimento.");
       if (!date || !selectedTime) return showToast("Escolha uma data e horário.");
       if (!name || normalizePhone(phone).length < 8) return showToast("Preencha nome e WhatsApp válido.");
-      if (isTimeBlocked(date, selectedTime)) return showToast("Esse horário acabou de ser bloqueado. Escolha outro.");
+      const chosenDur = chosen.reduce((acc, s) => acc + Number(s.duration || 30), 0);
+      if (isTimeBlocked(date, selectedTime, chosenDur)) return showToast("Esse horário não possui tempo suficiente ou está ocupado. Escolha outro.");
 
       const names = chosen.map(s => s.name).join(" + ");
       const cartItems = getCartItems();
