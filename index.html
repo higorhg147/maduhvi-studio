@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Maduhvi Studio — Agendamento & Painel</title>
+  <title>Maduhvi Studio — Agendamento</title>
   <link rel="icon" type="image/png" href="/favicon.png?v=3" />
   <link rel="apple-touch-icon" href="/favicon.png?v=3" />
   <link rel="manifest" href="/manifest.json" />
@@ -1684,12 +1684,14 @@
         va.classList.remove("hidden"); va.style.display = "block";
         if (bc) bc.classList.remove("active");
         if (ba) ba.classList.add("active");
+        document.title = "Maduhvi Studio — Painel Admin";
         renderAdmin();
       } else {
         va.classList.add("hidden"); va.style.display = "none";
         vc.classList.remove("hidden"); vc.style.display = "block";
         if (ba) ba.classList.remove("active");
         if (bc) bc.classList.add("active");
+        document.title = "Maduhvi Studio — Agendamento";
         renderClient();
       initOneSignal();
       }
@@ -3006,7 +3008,10 @@
 
     function checkSecretAdminRoute() {
       if (window.location.hash === SECRET_ADMIN_PATH) {
+        document.title = "Maduhvi Studio — Painel Admin";
         window.switchView("admin");
+      } else {
+        document.title = "Maduhvi Studio — Agendamento";
       }
     }
 
