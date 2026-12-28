@@ -487,6 +487,7 @@
     }
     .nowrap { white-space: nowrap; }
     .badge-agendado { background: #E3F2FD; color: #1565C0; }
+    .badge-pago { background: var(--warning-bg); color: var(--warning); border: 1px solid #FFE082; }
     .badge-concluido { background: var(--success-bg); color: var(--success); }
     .badge-cancelado { background: var(--danger-bg); color: var(--danger); }
     .badge-loyalty { background: var(--gold-soft); color: var(--gold-dark); border: 1px solid var(--gold); }
@@ -1022,7 +1023,15 @@
               <button type="button" class="btn btn-outline btn-sm" onclick="setListDateFilter('today')">Hoje</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="setListDateFilter('tomorrow')">Amanhã</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="setListDateFilter('all')">Todos</button>
+              <select id="listStatusFilter" onchange="renderAppointmentsTable()" style="padding:5px 8px;font-size:12px;width:auto;" title="Filtrar por status">
+                <option value="all">Todos os status</option>
+                <option value="agendado">Agendado</option>
+                <option value="pago">Pago</option>
+                <option value="concluido">Concluído</option>
+                <option value="cancelado">Cancelado</option>
+              </select>
               <input type="text" id="adminSearch" placeholder="Buscar cliente ou telefone..." style="max-width:210px;padding:6px 10px;font-size:13px;" oninput="renderAppointmentsTable()" />
+              <button type="button" class="btn btn-gold btn-sm" id="btnRefreshAdmin" onclick="refreshAdminData()" title="Atualizar lista do Supabase">↻ Atualizar</button>
             </div>
           </div>
           <div class="table-wrap">
@@ -2192,14 +2201,16 @@
 
       const list = getFilteredAppointments();
       const concluded = list.filter(a => a.status === "concluido");
+      const paidOnly = list.filter(a => a.status === "pago");
+      const paidForCash = list.filter(a => a.status === "concluido" || a.status === "pago");
       const scheduled = list.filter(a => a.status === "agendado");
       const canceled = list.filter(a => a.status === "cancelado");
 
-      const rev = concluded.reduce((acc, a) => acc + Number(a.price || 0), 0);
-      const ticket = concluded.length ? rev / concluded.length : 0;
+      const rev = paidForCash.reduce((acc, a) => acc + Number(a.price || 0), 0);
+      const ticket = paidForCash.length ? rev / paidForCash.length : 0;
 
       const byPay = { Pix: 0, Dinheiro: 0, "Crédito": 0, "Débito": 0, "Grátis": 0 };
-      concluded.forEach(a => {
+      paidForCash.forEach(a => {
         let pm = a.payment_method || "Pix";
         if (pm === "Cartão") pm = "Crédito"; // compatibilidade com registros antigos
         byPay[pm] = (byPay[pm] || 0) + Number(a.price || 0);
@@ -2208,7 +2219,7 @@
       document.getElementById("kpiRevenue").textContent = fmtMoney(rev);
       document.getElementById("kpiTicket").textContent = `Ticket Médio: ${fmtMoney(ticket)}`;
       document.getElementById("kpiTotalAppts").textContent = list.length;
-      document.getElementById("kpiApptBreakdown").textContent = `${concluded.length} concluídos • ${scheduled.length} agendados • ${canceled.length} cancelados`;
+      document.getElementById("kpiApptBreakdown").textContent = `${concluded.length} concluídos • ${paidOnly.length} pagos • ${scheduled.length} agendados • ${canceled.length} cancelados`;
       document.getElementById("kpiCashTotal").textContent = fmtMoney(rev);
       document.getElementById("kpiCashBreakdown").textContent = `Pix: ${fmtMoney(byPay.Pix)} | Dinheiro: ${fmtMoney(byPay.Dinheiro)} | Créd.: ${fmtMoney(byPay["Crédito"])} | Déb.: ${fmtMoney(byPay["Débito"])}`;
 
@@ -2243,11 +2254,28 @@
       renderAppointmentsTable();
     };
 
+    window.refreshAdminData = async function () {
+      const btn = document.getElementById("btnRefreshAdmin");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "↻ Atualizando...";
+      }
+      await loadFromSupabase();
+      renderAdmin();
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "↻ Atualizar";
+      }
+      showToast("Lista de agendamentos atualizada!");
+    };
+
     window.renderAppointmentsTable = function () {
       const dFilter = document.getElementById("listDateFilter")?.value || "";
+      const sFilter = document.getElementById("listStatusFilter")?.value || "all";
       const q = (document.getElementById("adminSearch")?.value || "").toLowerCase();
       const list = appointments.filter(a => {
         if (dFilter && a.date !== dFilter) return false;
+        if (sFilter !== "all" && a.status !== sFilter) return false;
         if (q && !(a.client_name.toLowerCase().includes(q) || a.client_phone.includes(q) || a.service_name.toLowerCase().includes(q))) return false;
         return true;
       }).sort((a, b) => {
@@ -2282,7 +2310,8 @@
             <td><span class="badge badge-${a.status}">${a.status}</span></td>
             <td>
               <div class="actions-grid">
-                ${a.status === "agendado" ? `<button class="btn btn-success btn-sm" onclick="updateApptStatus('${a.id}', 'concluido')">Concluir</button>` : ""}
+                ${(a.status === "agendado" || a.status === "pago") ? `<button class="btn btn-success btn-sm" onclick="updateApptStatus('${a.id}', 'concluido')">Concluir</button>` : ""}
+                ${a.status === "agendado" ? `<button class="btn btn-outline btn-sm" style="border-color:#FFE082;color:var(--warning);background:var(--warning-bg);" onclick="updateApptStatus('${a.id}', 'pago')">Marcar Pago</button>` : ""}
                 <button class="btn btn-gold btn-sm" onclick="openAddProductModal('${a.id}')">+ Produto</button>
                 <button class="btn btn-outline btn-sm" onclick="openReschedule('${a.id}')">Remarcar</button>
                 ${a.status !== "cancelado" ? `<button class="btn btn-danger btn-sm" onclick="updateApptStatus('${a.id}', 'cancelado')">Cancelar</button>` : ""}
@@ -2461,13 +2490,13 @@
       const now = new Date();
       const nowMin = now.getHours() * 60 + now.getMinutes();
 
-      const todayAppts = appointments.filter(a => a.status === "agendado" && a.date === today).filter(a => {
+      const todayAppts = appointments.filter(a => (a.status === "agendado" || a.status === "pago") && a.date === today).filter(a => {
         if (showAllToday) return true;
         const [h, m] = a.time.split(":").map(Number);
         const diff = (h * 60 + m) - nowMin;
         return diff >= 0 && diff <= 120;
       });
-      const tomorrowAppts = appointments.filter(a => a.status === "agendado" && a.date === tomorrow);
+      const tomorrowAppts = appointments.filter(a => (a.status === "agendado" || a.status === "pago") && a.date === tomorrow);
 
       let html = "";
       if (todayAppts.length) {
