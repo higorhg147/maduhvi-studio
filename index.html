@@ -1434,23 +1434,40 @@
 
     window.handleClientPushToggle = async function(checkbox) {
       if (!checkbox.checked) return;
-      initOneSignal();
-      window.OneSignalDeferred = window.OneSignalDeferred || [];
-      window.OneSignalDeferred.push(async function(OneSignal) {
-        try {
-          await OneSignal.Notifications.requestPermission();
-          await new Promise(r => setTimeout(r, 800));
-          const subId = OneSignal.User?.PushSubscription?.id;
-          if (subId) {
-            clientPushId = subId;
-            showToast("Notificações ativadas para o seu agendamento!");
-          } else {
-            showToast("Permissão não concedida no navegador.");
-          }
-        } catch (e) {
-          console.warn("Push permission error:", e);
+
+      if (!("Notification" in window)) {
+        checkbox.checked = false;
+        showToast("Este navegador não suporta notificações.");
+        return;
+      }
+
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") {
+          checkbox.checked = false;
+          showToast("Você precisa permitir as notificações no navegador.");
+          return;
         }
-      });
+
+        initOneSignal();
+        window.OneSignalDeferred = window.OneSignalDeferred || [];
+        window.OneSignalDeferred.push(async function(OneSignal) {
+          try {
+            await OneSignal.User.PushSubscription.optIn();
+            await new Promise(r => setTimeout(r, 800));
+            const subId = OneSignal.User?.PushSubscription?.id;
+            if (subId) {
+              clientPushId = subId;
+              showToast("Notificações ativadas para o seu agendamento!");
+            }
+          } catch (err) {
+            console.warn("OneSignal optIn error:", err);
+          }
+        });
+      } catch (e) {
+        checkbox.checked = false;
+        showToast("Não foi possível solicitar permissão de notificação.");
+      }
     };
 
     window.enableAdminPush = async function() {
@@ -3032,6 +3049,7 @@
       setQuickRange("month");
       await loadFromSupabase();
       renderClient();
+      initOneSignal();
       startCarousel();
 
       // Verifica se acessou pela URL secreta
