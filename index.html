@@ -313,6 +313,60 @@
       backdrop-filter: blur(10px) !important;
       -webkit-backdrop-filter: blur(10px) !important;
     }
+    /* Botões do painel admin em formato de pílula (igual ao Fidelidade) e alinhados */
+    @media (max-width: 640px) {
+      /* Grade de abas/ações do admin */
+      .admin-tabs,
+      .admin-actions,
+      .subtabs {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        width: 100% !important;
+      }
+
+      .admin-tabs button,
+      .admin-actions button,
+      .subtabs button,
+      .btn-outline,
+      .btn-danger {
+        border-radius: 999px !important;
+        width: 100% !important;
+        justify-content: center !important;
+        text-align: center !important;
+        padding: 12px 14px !important;
+      }
+
+      /* Filtros da Lista de Agendamentos preenchendo toda a largura */
+      .filters-bar,
+      .filter-row {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        width: 100% !important;
+      }
+
+      .filters-bar input[type="date"],
+      .filters-bar select,
+      .filters-bar input[type="text"],
+      .filters-bar input[type="search"],
+      .filters-bar .btn-gold {
+        width: 100% !important;
+        flex: 1 1 100% !important;
+        border-radius: 999px !important;
+        box-sizing: border-box !important;
+      }
+
+      /* Hoje / Amanhã / Todos lado a lado ocupando 100% */
+      .filters-bar .btn-outline,
+      .filters-bar .filter-quick-btn {
+        flex: 1 1 calc(33.333% - 6px) !important;
+        width: auto !important;
+        border-radius: 999px !important;
+        text-align: center !important;
+        justify-content: center !important;
+      }
+    }
   </style>
 <head>
   <meta charset="UTF-8" />
