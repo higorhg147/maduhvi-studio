@@ -1,5 +1,161 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+  <style id="glassmorphism-ios-theme">
+    /* Fundo quente com leves pontos de luz dourada para realçar o vidro */
+    body {
+      background:
+        radial-gradient(circle at 10% 8%, rgba(197, 160, 89, 0.20), transparent 42%),
+        radial-gradient(circle at 90% 25%, rgba(166, 130, 61, 0.16), transparent 40%),
+        radial-gradient(circle at 50% 88%, rgba(232, 223, 211, 0.55), transparent 52%),
+        #F5EFE6 !important;
+      background-attachment: fixed;
+    }
+
+    /* Topo (Header) em vidro café translúcido */
+    .app-header {
+      background: rgba(42, 35, 32, 0.78) !important;
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 8px 28px rgba(42, 35, 32, 0.18);
+    }
+
+    /* Cards principais, KPIs, modais e barra de lembretes */
+    .card,
+    .kpi-card,
+    .modal-box {
+      background: rgba(255, 252, 247, 0.58) !important;
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.72) !important;
+      border-radius: 20px !important;
+      box-shadow:
+        0 10px 30px rgba(42, 35, 32, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+    }
+
+    /* Modal overlay com fundo desfocado estilo iOS */
+    .modal-overlay {
+      background: rgba(42, 35, 32, 0.40) !important;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Carrossel com borda de vidro */
+    .carousel-wrapper {
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-radius: 20px !important;
+      box-shadow: 0 12px 30px rgba(42, 35, 32, 0.14) !important;
+    }
+
+    /* Procedimentos, produtos, horários, inputs e lembretes */
+    .service-item,
+    .product-card,
+    .slot-btn,
+    .reminder-item,
+    .checklist-box,
+    .social-btn,
+    input,
+    select,
+    textarea {
+      background: rgba(255, 255, 255, 0.50) !important;
+      backdrop-filter: blur(12px) saturate(140%);
+      -webkit-backdrop-filter: blur(12px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.75) !important;
+      border-radius: 14px !important;
+      box-shadow:
+        0 4px 12px rgba(42, 35, 32, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      transition: all 0.2s ease;
+    }
+
+    .service-item:hover,
+    .product-card:hover,
+    .slot-btn:hover:not(:disabled) {
+      background: rgba(245, 239, 226, 0.72) !important;
+      border-color: rgba(197, 160, 89, 0.65) !important;
+    }
+
+    .service-item.selected,
+    .product-card.in-cart,
+    input:focus,
+    select:focus,
+    textarea:focus {
+      background: rgba(245, 239, 226, 0.82) !important;
+      border: 1.5px solid rgba(197, 160, 89, 0.85) !important;
+      box-shadow:
+        0 6px 18px rgba(197, 160, 89, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.90) !important;
+    }
+
+    .slot-btn.selected {
+      background: rgba(42, 35, 32, 0.88) !important;
+      color: #FFFFFF !important;
+      border-color: rgba(255, 255, 255, 0.35) !important;
+      box-shadow: 0 6px 16px rgba(42, 35, 32, 0.25);
+    }
+
+    /* Guias (Agendar Horário / Produtos / Admin) */
+    .subtab-btn,
+    .btn-outline {
+      background: rgba(255, 252, 247, 0.60) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.78) !important;
+      box-shadow:
+        0 4px 12px rgba(42, 35, 32, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    .subtab-btn.active,
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(62, 49, 42, 0.90), rgba(42, 35, 32, 0.92)) !important;
+      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      color: #FFFFFF !important;
+      box-shadow:
+        0 6px 18px rgba(42, 35, 32, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    /* Botões dourados vitrificados */
+    .btn-gold,
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(212, 175, 102, 0.94), rgba(166, 130, 61, 0.94)) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.50) !important;
+      color: #2A2320 !important;
+      box-shadow:
+        0 8px 20px rgba(166, 130, 61, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.60);
+    }
+
+    /* Cartão Fidelidade em vidro escuro */
+    .loyalty-card {
+      background: linear-gradient(135deg, rgba(42, 35, 32, 0.78), rgba(62, 49, 42, 0.72)) !important;
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border: 1px solid rgba(232, 205, 164, 0.35) !important;
+      border-radius: 18px !important;
+      box-shadow:
+        0 12px 30px rgba(42, 35, 32, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    /* Tabela do painel admin */
+    th {
+      background: rgba(245, 239, 226, 0.65) !important;
+    }
+
+    /* Toast de aviso */
+    .toast {
+      background: rgba(42, 35, 32, 0.85) !important;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px !important;
+    }
+  </style>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
