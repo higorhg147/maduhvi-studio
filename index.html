@@ -313,58 +313,56 @@
       backdrop-filter: blur(10px) !important;
       -webkit-backdrop-filter: blur(10px) !important;
     }
-    /* Botões do painel admin em formato de pílula (igual ao Fidelidade) e alinhados */
+    /* Ajuste real dos filtros e botões no celular */
     @media (max-width: 640px) {
-      /* Grade de abas/ações do admin */
-      .admin-tabs,
+      /* Grade 2 colunas para os botões de ação do admin */
       .admin-actions,
-      .subtabs {
+      .admin-section-tabs {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 10px !important;
-        width: 100% !important;
-      }
-
-      .admin-tabs button,
-      .admin-actions button,
-      .subtabs button,
-      .btn-outline,
-      .btn-danger {
-        border-radius: 999px !important;
-        width: 100% !important;
-        justify-content: center !important;
-        text-align: center !important;
-        padding: 12px 14px !important;
-      }
-
-      /* Filtros da Lista de Agendamentos preenchendo toda a largura */
-      .filters-bar,
-      .filter-row {
-        display: flex !important;
-        flex-wrap: wrap !important;
         gap: 8px !important;
         width: 100% !important;
       }
 
-      .filters-bar input[type="date"],
-      .filters-bar select,
-      .filters-bar input[type="text"],
-      .filters-bar input[type="search"],
-      .filters-bar .btn-gold {
+      .admin-actions .btn,
+      .admin-section-tabs .subtab-btn {
         width: 100% !important;
-        flex: 1 1 100% !important;
         border-radius: 999px !important;
+        justify-content: center !important;
+        text-align: center !important;
+        padding: 10px 12px !important;
+        margin-left: 0 !important;
+      }
+
+      /* Barra de filtros da Lista de Agendamentos sem espaço sobrando */
+      .card-title .filter-bar {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        width: 100% !important;
+        align-items: center !important;
+      }
+
+      /* Data, status, busca e Atualizar ocupam a linha inteira */
+      .card-title .filter-bar #listDateFilter,
+      .card-title .filter-bar #listStatusFilter,
+      .card-title .filter-bar #adminSearch,
+      .card-title .filter-bar #btnRefreshAdmin {
+        grid-column: 1 / -1 !important;
+        width: 100% !important;
+        max-width: none !important;
+        border-radius: 999px !important;
+        padding: 10px 14px !important;
         box-sizing: border-box !important;
       }
 
-      /* Hoje / Amanhã / Todos lado a lado ocupando 100% */
-      .filters-bar .btn-outline,
-      .filters-bar .filter-quick-btn {
-        flex: 1 1 calc(33.333% - 6px) !important;
-        width: auto !important;
+      /* Hoje / Amanhã / Todos ficam automaticamente lado a lado nas 3 colunas */
+      .card-title .filter-bar .btn-outline {
+        width: 100% !important;
         border-radius: 999px !important;
-        text-align: center !important;
         justify-content: center !important;
+        text-align: center !important;
+        padding: 9px 6px !important;
       }
     }
   </style>
