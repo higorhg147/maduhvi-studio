@@ -1,5 +1,163 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+  <style id="glassmorphism-ios-theme">
+    /* Fundo bege claro, suave e neutro (sem amarelado forte) */
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, #FFFFFF 0%, transparent 45%),
+        radial-gradient(circle at 88% 22%, rgba(236, 226, 212, 0.70) 0%, transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(242, 234, 222, 0.80) 0%, transparent 50%),
+        #F6F1EA !important;
+      background-attachment: fixed !important;
+      color: #2A2320;
+    }
+
+    /* Topo (Header) em vidro café suave */
+    .app-header {
+      background: rgba(48, 40, 36, 0.86) !important;
+      backdrop-filter: blur(18px) saturate(140%) !important;
+      -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.18) !important;
+      box-shadow: 0 8px 24px rgba(42, 35, 32, 0.14) !important;
+    }
+
+    /* Cards em vidro branco fosco leve (clean e semitransparente) */
+    .card,
+    .kpi-card,
+    .modal-box {
+      position: relative;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.48) !important;
+      backdrop-filter: blur(22px) saturate(140%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.88) !important;
+      border-radius: 22px !important;
+      box-shadow:
+        0 10px 30px rgba(60, 48, 38, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+    }
+
+    /* Reflexo de luz sutil no topo do card */
+    .card::before,
+    .kpi-card::before,
+    .modal-box::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.38) 0%,
+        rgba(255, 255, 255, 0) 45%
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .card > *,
+    .kpi-card > *,
+    .modal-box > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Inputs, lembretes, procedimentos e produtos em vidro claro */
+    .service-item,
+    .product-card,
+    .reminder-item,
+    .checklist-box,
+    .social-btn,
+    input,
+    select,
+    textarea {
+      background: rgba(255, 255, 255, 0.62) !important;
+      backdrop-filter: blur(12px) !important;
+      -webkit-backdrop-filter: blur(12px) !important;
+      border: 1px solid rgba(255, 255, 255, 0.92) !important;
+      border-radius: 14px !important;
+      box-shadow:
+        0 3px 10px rgba(60, 48, 38, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+      transition: all 0.2s ease;
+    }
+
+    .service-item:hover,
+    .product-card:hover {
+      background: rgba(255, 255, 255, 0.80) !important;
+      border-color: rgba(197, 160, 89, 0.50) !important;
+    }
+
+    .service-item.selected,
+    .product-card.in-cart {
+      background: rgba(252, 246, 236, 0.86) !important;
+      border: 1.5px solid #C5A059 !important;
+      box-shadow: 0 4px 14px rgba(197, 160, 89, 0.16) !important;
+    }
+
+    /* Horários e abas em pílula de vidro claro */
+    .slot-btn,
+    .subtab-btn {
+      background: rgba(255, 255, 255, 0.64) !important;
+      backdrop-filter: blur(12px) !important;
+      -webkit-backdrop-filter: blur(12px) !important;
+      border: 1px solid rgba(255, 255, 255, 0.92) !important;
+      border-radius: 999px !important;
+      color: #2A2320 !important;
+      box-shadow:
+        0 4px 12px rgba(60, 48, 38, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+    }
+
+    .slot-btn.selected,
+    .btn-primary {
+      background: linear-gradient(180deg, #4B3F38 0%, #2A2320 100%) !important;
+      color: #FFFFFF !important;
+      border: 1px solid rgba(255, 255, 255, 0.25) !important;
+      border-radius: 999px !important;
+      box-shadow: 0 6px 16px rgba(42, 35, 32, 0.20) !important;
+    }
+
+    /* Dourado suave e elegante (sem ficar pesado) */
+    .subtab-btn.active,
+    .btn-gold,
+    .nav-btn.active {
+      background: linear-gradient(180deg, #D5B574 0%, #BA944E 100%) !important;
+      border: 1px solid rgba(255, 250, 238, 0.80) !important;
+      border-radius: 999px !important;
+      color: #FFFFFF !important;
+      box-shadow:
+        0 6px 16px rgba(166, 130, 61, 0.24),
+        inset 0 1px 0 rgba(255, 250, 235, 0.65) !important;
+    }
+
+    /* Cabeçalho da tabela de agendamentos */
+    th {
+      background: rgba(255, 255, 255, 0.38) !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.70) !important;
+    }
+
+    /* Carrossel */
+    .carousel-wrapper {
+      border: 1px solid rgba(255, 255, 255, 0.75) !important;
+      border-radius: 22px !important;
+      box-shadow: 0 12px 28px rgba(42, 35, 32, 0.12) !important;
+    }
+
+    /* Cartão Fidelidade em vidro café suave */
+    .loyalty-card {
+      background: linear-gradient(145deg, rgba(64, 53, 47, 0.84), rgba(42, 35, 32, 0.80)) !important;
+      backdrop-filter: blur(18px) !important;
+      -webkit-backdrop-filter: blur(18px) !important;
+      border: 1px solid rgba(232, 205, 164, 0.42) !important;
+      border-radius: 20px !important;
+      box-shadow: 0 12px 28px rgba(42, 35, 32, 0.20) !important;
+    }
+
+    .modal-overlay {
+      background: rgba(42, 35, 32, 0.32) !important;
+      backdrop-filter: blur(8px) !important;
+      -webkit-backdrop-filter: blur(8px) !important;
+    }
+  </style>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
