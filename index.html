@@ -139,7 +139,47 @@
     }
 
     /* Procedimento SELECIONADO: borda + halo dourado igual ao "Design com Henna" */
-    .service-item.selected,
+    /* Procedimento SELECIONADO: igual ao horário selecionado (café escuro + dourado) */
+    .service-item.selected {
+      background: linear-gradient(180deg, #564234 0%, #2A1F18 100%) !important;
+      border: 1.5px solid #D8B46C !important;
+      box-shadow:
+        0 0 16px rgba(212, 168, 78, 0.42),
+        0 6px 16px rgba(42, 30, 20, 0.32),
+        inset 0 1px 0 rgba(255, 240, 210, 0.38) !important;
+    }
+
+    .service-item.selected .service-name {
+      color: #FFFFFF !important;
+    }
+
+    .service-item.selected .service-meta span {
+      color: rgba(255, 255, 255, 0.75) !important;
+    }
+
+    .service-item.selected .service-price {
+      color: #E2C382 !important;
+    }
+
+    .service-item.selected .service-check {
+      background: #D8B46C !important;
+      border-color: #FFF2D2 !important;
+      color: #2A1F18 !important;
+    }
+
+    /* Produto no carrinho continua com destaque dourado claro para manter leitura */
+    .product-card.in-cart {
+      background: linear-gradient(
+        180deg,
+        rgba(252, 241, 218, 0.96) 0%,
+        rgba(238, 216, 174, 0.86) 100%
+      ) !important;
+      border: 2px solid #C89E4C !important;
+      box-shadow:
+        0 0 16px rgba(212, 168, 78, 0.38),
+        0 6px 16px rgba(138, 102, 38, 0.18),
+        inset 0 1.5px 1px rgba(255, 252, 240, 0.95) !important;
+    }
     .product-card.in-cart {
       background: linear-gradient(
         180deg,
