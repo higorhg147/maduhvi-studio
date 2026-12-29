@@ -38,6 +38,43 @@
         font-size: 13px !important;
       }
     }
+
+    /* Corrige o checkbox quebrado e troca o azul padrão pelo dourado/café */
+    input[type="checkbox"] {
+      -webkit-appearance: none !important;
+      appearance: none !important;
+      width: 20px !important;
+      height: 20px !important;
+      min-width: 20px !important;
+      min-height: 20px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border-radius: 6px !important;
+      border: 1.5px solid #C5A059 !important;
+      background: rgba(255, 255, 255, 0.85) !important;
+      box-shadow: 0 2px 6px rgba(82, 60, 36, 0.12) !important;
+      cursor: pointer;
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+      transition: all 0.15s ease;
+    }
+
+    input[type="checkbox"]:checked {
+      background: linear-gradient(180deg, #564234 0%, #2A1F18 100%) !important;
+      border-color: #D8B46C !important;
+      box-shadow: 0 0 10px rgba(212, 168, 78, 0.35) !important;
+    }
+
+    input[type="checkbox"]:checked::after {
+      content: "✓";
+      color: #E2C382;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+    }
     /* 1. Fundo nude/champagne com luz suave central e vinheta quente nas bordas */
     body {
       background:
