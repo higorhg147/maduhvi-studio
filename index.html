@@ -448,24 +448,28 @@
     .agenda-timeline {
       display: flex;
       flex-direction: column;
-      max-height: 620px;
-      overflow-y: auto;
-      padding-right: 4px;
+      max-height: none;
+      overflow-y: visible;
+      padding-right: 2px;
+      padding-bottom: 18px;
+      gap: 0;
     }
 
     .agenda-hour-row {
       display: grid;
       grid-template-columns: 54px minmax(0, 1fr);
       min-height: 62px;
+      height: auto;
       border-top: 1px solid rgba(168, 146, 118, 0.22);
       position: relative;
+      align-items: start;
     }
 
     .agenda-hour-label {
       font-size: 12px;
       font-weight: 600;
       color: #7A6958;
-      padding-top: 6px;
+      padding-top: 8px;
       padding-right: 8px;
       text-align: right;
       user-select: none;
@@ -474,13 +478,18 @@
     .agenda-hour-slot {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      padding: 6px 0 6px 8px;
+      gap: 8px;
+      padding: 6px 0 10px 8px;
       min-width: 0;
+      height: auto;
+      position: relative;
     }
 
     .agenda-event-card {
       width: 100%;
+      display: block;
+      position: relative;
+      z-index: 1;
       text-align: left;
       padding: 10px 12px;
       border-radius: 14px;
@@ -490,6 +499,8 @@
       box-shadow: 0 4px 12px rgba(82, 60, 36, 0.10), inset 0 1px 0 #FFFFFF;
       color: #2A2320;
       cursor: pointer;
+      pointer-events: auto;
+      box-sizing: border-box;
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
@@ -1683,6 +1694,38 @@
         <select id="agendaDetailPayment"></select>
       </div>
       <div id="agendaDetailActions" class="agenda-modal-actions"></div>
+    </div>
+  </div>
+
+  <!-- Editar Atendimento (Serviços extras, Caixinha, Desconto) -->
+  <div class="modal-overlay" id="modalEditAppt" onclick="if(event.target===this) closeModal('modalEditAppt')">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-header">
+        <strong>Editar Atendimento</strong>
+        <button class="modal-close" onclick="closeModal('modalEditAppt')">&times;</button>
+      </div>
+      <input type="hidden" id="editApptId" />
+      <div id="editApptClientInfo" style="font-size:13px;color:var(--muted);margin-bottom:12px;"></div>
+      <div class="form-group">
+        <label>Procedimento(s) realizados</label>
+        <div class="checklist-box" id="editApptServicesList"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="editApptTip">Caixinha / Gorjeta (R$)</label>
+          <input type="number" id="editApptTip" min="0" step="0.01" placeholder="0,00" oninput="updateEditApptPreview()" />
+        </div>
+        <div class="form-group">
+          <label for="editApptDiscount">Desconto (R$)</label>
+          <input type="number" id="editApptDiscount" min="0" step="0.01" placeholder="0,00" oninput="updateEditApptPreview()" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="editApptNote">Observação / Produto extra (opcional)</label>
+        <input type="text" id="editApptNote" placeholder="Ex.: Caixinha ou ajuste combinado" oninput="updateEditApptPreview()" />
+      </div>
+      <div id="editApptPreview" style="padding:10px 12px;background:var(--gold-soft);border:1px solid var(--gold);border-radius:8px;font-size:13px;margin-bottom:14px;"></div>
+      <button type="button" class="btn btn-gold" style="width:100%;" onclick="saveEditAppt()">Salvar Alterações no Atendimento</button>
     </div>
   </div>
 
@@ -2887,6 +2930,7 @@
       actionsEl.innerHTML = `
         ${(a.status === "agendado" || a.status === "pago") ? `<button type="button" class="btn btn-success" onclick="updateApptStatus('${a.id}', 'concluido'); closeModal('modalAgendaDetail')">Concluir</button>` : ""}
         ${a.status === "agendado" ? `<button type="button" class="btn btn-outline" style="border-color:#FFE082;color:var(--warning);background:var(--warning-bg);" onclick="updateApptStatus('${a.id}', 'pago'); closeModal('modalAgendaDetail')">Marcar Pago</button>` : ""}
+        <button type="button" class="btn btn-primary" onclick="closeModal('modalAgendaDetail'); openEditApptModal('${a.id}')">Editar Atendimento</button>
         <button type="button" class="btn btn-gold" onclick="closeModal('modalAgendaDetail'); openAddProductModal('${a.id}')">+ Produto</button>
         <button type="button" class="btn btn-outline" onclick="closeModal('modalAgendaDetail'); openReschedule('${a.id}')">Remarcar</button>
         ${a.status !== "cancelado" ? `<button type="button" class="btn btn-danger" onclick="updateApptStatus('${a.id}', 'cancelado'); closeModal('modalAgendaDetail')">Cancelar</button>` : ""}
@@ -3023,6 +3067,79 @@
       a.payment_method = pm;
       await persistAppointment(a);
       renderAdmin();
+    };
+
+    window.openEditApptModal = function (id) {
+      const a = appointments.find(x => x.id === id);
+      if (!a) return;
+      document.getElementById("editApptId").value = id;
+      document.getElementById("editApptClientInfo").innerHTML =
+        `Cliente: <strong>${a.client_name}</strong> (${fmtDateBR(a.date)} às ${a.time})`;
+
+      const existingIds = String(a.service_id || "").split(",").map(s => s.trim()).filter(Boolean);
+      const listEl = document.getElementById("editApptServicesList");
+      listEl.innerHTML = services.map(s => `
+        <label class="checklist-row">
+          <input type="checkbox" class="edit-svc-cb" value="${s.id}" ${existingIds.includes(s.id) ? "checked" : ""} onchange="updateEditApptPreview()" />
+          <span><strong>${s.name}</strong> — ${fmtMoney(s.price)} (${s.duration} min)</span>
+        </label>
+      `).join("");
+
+      document.getElementById("editApptTip").value = a.tip_amount ? Number(a.tip_amount) : "";
+      document.getElementById("editApptDiscount").value = a.discount_amount ? Number(a.discount_amount) : "";
+      document.getElementById("editApptNote").value = a.edit_note || "";
+      updateEditApptPreview();
+      openModal("modalEditAppt");
+    };
+
+    window.updateEditApptPreview = function () {
+      const checkedIds = [...document.querySelectorAll(".edit-svc-cb:checked")].map(el => el.value);
+      const chosen = services.filter(s => checkedIds.includes(s.id));
+      const baseSum = chosen.reduce((acc, s) => acc + Number(s.price || 0), 0);
+      const tip = Math.max(0, Number(document.getElementById("editApptTip").value) || 0);
+      const discount = Math.max(0, Number(document.getElementById("editApptDiscount").value) || 0);
+      const finalTotal = Math.max(0, baseSum + tip - discount);
+      const box = document.getElementById("editApptPreview");
+      if (!box) return;
+      box.innerHTML = `
+        Serviços: <strong>${fmtMoney(baseSum)}</strong><br/>
+        Caixinha: <strong>+${fmtMoney(tip)}</strong> • Desconto: <strong>-${fmtMoney(discount)}</strong><br/>
+        Total final no caixa: <strong>${fmtMoney(finalTotal)}</strong>
+      `;
+    };
+
+    window.saveEditAppt = async function () {
+      const id = document.getElementById("editApptId").value;
+      const a = appointments.find(x => x.id === id);
+      if (!a) return;
+
+      const checkedIds = [...document.querySelectorAll(".edit-svc-cb:checked")].map(el => el.value);
+      const chosen = services.filter(s => checkedIds.includes(s.id));
+      if (!chosen.length) return showToast("Selecione pelo menos um serviço.");
+
+      const tip = Math.max(0, Number(document.getElementById("editApptTip").value) || 0);
+      const discount = Math.max(0, Number(document.getElementById("editApptDiscount").value) || 0);
+      const note = document.getElementById("editApptNote").value.trim();
+
+      const baseSum = chosen.reduce((acc, s) => acc + Number(s.price || 0), 0);
+      const finalTotal = Math.max(0, baseSum + tip - discount);
+
+      const extras = [];
+      if (tip > 0) extras.push(`Caixinha ${fmtMoney(tip)}`);
+      if (discount > 0) extras.push(`Desc. -${fmtMoney(discount)}`);
+      if (note) extras.push(note);
+
+      a.service_id = chosen.map(s => s.id).join(",");
+      a.service_name = chosen.map(s => s.name).join(" + ") + (extras.length ? ` (${extras.join(" • ")})` : "");
+      a.price = finalTotal;
+      a.tip_amount = tip;
+      a.discount_amount = discount;
+      a.edit_note = note;
+
+      await persistAppointment(a);
+      closeModal("modalEditAppt");
+      renderAdmin();
+      showToast(`Atendimento atualizado! Total no caixa: ${fmtMoney(finalTotal)}`);
     };
 
     window.openAddProductModal = function (id) {
