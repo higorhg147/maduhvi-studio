@@ -513,10 +513,10 @@
     }
 
     .agenda-event-card.status-concluido {
-      background: linear-gradient(180deg, #564234 0%, #2A1F18 100%);
+      background: linear-gradient(180deg, rgba(255, 250, 240, 0.96) 0%, rgba(242, 228, 202, 0.88) 100%);
       border-color: #D8B46C;
-      border-left-color: #E2C382;
-      color: #FFF8EC;
+      border-left: 4px solid #2E7D32;
+      color: #2A2320;
     }
 
     .agenda-event-card.status-pago {
@@ -549,7 +549,18 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+    }
+
+    .agenda-event-sub > span:first-child {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-wrap: break-word;
+    }
+
+    .agenda-event-sub > .badge {
+      flex-shrink: 0;
+      margin-left: auto;
     }
 
     .agenda-empty-day {
